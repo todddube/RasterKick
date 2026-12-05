@@ -1,0 +1,20 @@
+******************************* Segment: Default *******************************
+[Basic]
+0801: 0b 08     -         
+0803: 0a 00     -         
+0805: 9e        -         
+0806: 32 30 36 32                                      -         
+080a: 00        -         
+080b: 00 00     - upstartEnd:
+
+[Basic End]
+080e: a9 00     - start:  lda #0
+0810: 8d 20 d0  -         sta BORDER
+0813: 20 1c 08  -         jsr sub
+0816: ee 20 d0  - loop:   inc BORDER
+0819: 4c 16 08  -         jmp loop
+081c: a2 01     - sub:    ldx #1
+081e: 60        -         rts
+******************************** Segment: Drive ********************************
+[Drive]
+0500: ea        - drv:    nop

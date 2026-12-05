@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+*.vsix
+.vscode-test/
+coverage/
+.DS_Store
+*.log
+# KickAss build output in fixtures/examples
+**/bin/*.prg
+**/bin/buildlog.txt
