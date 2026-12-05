@@ -1,0 +1,27 @@
+//------------------------------------------------------
+//------------------------------------------------------
+//         Kick Assembler v5.25 by Mads Nielsen         
+//------------------------------------------------------
+//------------------------------------------------------
+Output dir: /path/to/project/out_a
+parsing
+flex pass 1
+flex pass 2
+flex pass 3
+Output pass
+Writing prg file: a.prg
+
+Memory Map
+----------
+Default-segment:
+  $0801-$080c Basic
+  $080e-$081e Basic End
+
+Drive-segment:
+  $0500-$0500 Drive
+
+
+### ASMINFO START ###
+[errors]
+[files]
+### ASMINFO END ###

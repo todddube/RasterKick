@@ -1,0 +1,25 @@
+//------------------------------------------------------
+//------------------------------------------------------
+//         Kick Assembler v5.25 by Mads Nielsen         
+//------------------------------------------------------
+//------------------------------------------------------
+Output dir: /path/to/project/out_warn
+parsing
+flex pass 1
+flex pass 2
+flex pass 3
+Output pass
+  hello from print
+Writing prg file: warn.prg
+
+Memory Map
+----------
+Default-segment:
+  $0801-$080c Basic
+  $080e-$0810 Basic End
+
+
+### ASMINFO START ###
+[errors]
+[files]
+### ASMINFO END ###

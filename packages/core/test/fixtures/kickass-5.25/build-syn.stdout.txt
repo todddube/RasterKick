@@ -1,0 +1,23 @@
+//------------------------------------------------------
+//------------------------------------------------------
+//         Kick Assembler v5.25 by Mads Nielsen         
+//------------------------------------------------------
+//------------------------------------------------------
+Output dir: /path/to/project/out_syn
+parsing
+
+BasicUpstart2(start)
+start: lda #0 +
+               ^
+
+Error: Syntax error
+at line 2, column 16 in syn.asm
+
+
+
+### ASMINFO START ###
+[errors]
+Error;2,16,2,16,0;Syntax error
+[files]
+0;/path/to/project/syn.asm
+### ASMINFO END ###
