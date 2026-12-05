@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import {
   osKey,
-  pathStyle,
   resolvePerOs,
+  setPerOs,
   type PerOs,
   type ToolKey,
   type VideoStandard,
@@ -81,19 +81,7 @@ export async function updateSetting(
   await cfg.update(key, value, target);
 }
 
-/**
- * Sets a path setting for this OS only, keeping other OSes' values: a plain string becomes
- * `{ <other OS>: old, <this OS>: new }` when the old value looks like another OS's path.
- */
+/** Sets a path setting for this OS only, keeping other OSes' values (see core `setPerOs`). */
 export async function updatePathSetting(key: string, path: string): Promise<void> {
-  const here = osKey();
-  const current = settings().get<PerOs<string>>(key);
-  let next: PerOs<string> = path;
-  if (current && typeof current === 'object') {
-    next = { ...current, [here]: path };
-  } else if (typeof current === 'string' && current.trim() !== '') {
-    const style = pathStyle(current);
-    if (style && style !== here) next = { [style]: current, [here]: path };
-  }
-  await updateSetting(key, next);
+  await updateSetting(key, setPerOs(settings().get<PerOs<string>>(key), osKey(), path));
 }

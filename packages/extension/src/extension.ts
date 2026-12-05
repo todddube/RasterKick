@@ -9,6 +9,7 @@ import { importSettings } from './importSettings';
 import { projectOutDir, projectVideo, resolveProject } from './project';
 import { RunService } from './run';
 import { StatusBar, showMenu, toggleVideoStandard } from './statusBar';
+import { SetupPanel } from './setup/setupPanel';
 import { RasterKickTaskProvider } from './tasks';
 import { Toolchain } from './toolchain';
 
@@ -68,6 +69,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     command('rasterkick.switchRunTarget', showMenu),
     command('rasterkick.toggleVideoStandard', toggleVideoStandard),
     command('rasterkick.menu', showMenu),
+    command('rasterkick.openSetup', () => SetupPanel.show(context, toolchain)),
     command('rasterkick.doctor', () => runDoctor(toolchain, output)),
     command('rasterkick.chooseToolPath', (key: ToolKey) => chooseToolPath(key, toolchain)),
     command('rasterkick.importSettings', importSettings),

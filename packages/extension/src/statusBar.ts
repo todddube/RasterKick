@@ -94,6 +94,11 @@ export async function showMenu(): Promise<void> {
       run: exec('rasterkick.toggleVideoStandard'),
     },
     { label: 'Setup', kind: vscode.QuickPickItemKind.Separator },
+    {
+      label: '$(settings-gear) Open Setup',
+      description: 'paths, emulators, options',
+      run: exec('rasterkick.openSetup'),
+    },
     { label: '$(pulse) Doctor: check tools', run: exec('rasterkick.doctor') },
     {
       label: '$(cloud-download) Import settings from other C64 extensions',

@@ -1,0 +1,155 @@
+/* RasterKick Setup panel. Colours come from the VS Code theme (light, dark, high contrast). */
+body {
+  padding: 0 24px 48px;
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  max-width: 1200px;
+}
+h1 {
+  font-size: 1.5em;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+h2 {
+  font-size: 1.15em;
+  font-weight: 600;
+  margin: 28px 0 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-widget-border));
+}
+h3 {
+  font-size: 1em;
+  font-weight: 600;
+  margin: 0;
+}
+code {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.92em;
+  background: var(--vscode-textCodeBlock-background);
+  padding: 1px 4px;
+  border-radius: 3px;
+  word-break: break-all;
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--vscode-editor-background);
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-widget-border));
+}
+.toolbar,
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.muted {
+  color: var(--vscode-descriptionForeground);
+  margin: 4px 0;
+}
+.small {
+  font-size: 0.9em;
+}
+.ws-dot {
+  color: var(--vscode-settings-modifiedItemIndicator, var(--vscode-focusBorder));
+  margin-left: 4px;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+  gap: 12px;
+}
+.tool,
+.card {
+  border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border));
+  border-radius: 6px;
+  padding: 12px 14px;
+  background: var(--vscode-sideBar-background, transparent);
+}
+.tool > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9em;
+  color: var(--vscode-descriptionForeground);
+}
+.status.ok {
+  color: var(--vscode-testing-iconPassed, var(--vscode-charts-green));
+}
+.status.warn {
+  color: var(--vscode-editorWarning-foreground);
+}
+.status.bad {
+  color: var(--vscode-errorForeground);
+}
+.path-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+.path-row vscode-textfield {
+  flex: 1;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.row vscode-label {
+  min-width: 80px;
+}
+.row vscode-textfield,
+.row vscode-single-select {
+  flex: 1;
+  min-width: 0;
+}
+.hint {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--vscode-focusBorder);
+  background: var(--vscode-textBlockQuote-background);
+}
+.hint.warn {
+  border-left-color: var(--vscode-editorWarning-foreground);
+}
+.other-os {
+  margin-top: 8px;
+}
+.collapsible-body {
+  padding: 4px 8px 8px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 12px;
+}
+.card h3 {
+  margin-bottom: 8px;
+}
+.field {
+  margin: 10px 0;
+}
+.field vscode-textfield,
+.field vscode-single-select,
+.field vscode-textarea {
+  width: 100%;
+}
+.card vscode-checkbox {
+  display: block;
+  margin: 6px 0;
+}

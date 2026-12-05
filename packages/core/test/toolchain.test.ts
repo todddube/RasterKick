@@ -10,6 +10,7 @@ import {
   parseRetroDebuggerVersion,
   pathStyle,
   resolvePerOs,
+  setPerOs,
   sharedConfigPath,
   viceFlavour,
   type DiscoverContext,
@@ -179,5 +180,30 @@ describe('version parsers', () => {
   it('tells the MCP VICE fork from stock VICE (spike S8)', () => {
     expect(viceFlavour('-binarymonitor\n-mcpserver\n\tEnable MCP server')).toBe('mcp-fork');
     expect(viceFlavour('-binarymonitor\n-remotemonitor')).toBe('stock');
+  });
+});
+
+describe('setPerOs', () => {
+  it('stores a plain string when only this OS is set', () => {
+    expect(setPerOs(undefined, 'osx', '/Applications/x', 'osx')).toBe('/Applications/x');
+  });
+  it('keeps a synced Windows path in its own slot when setting the Mac one', () => {
+    expect(
+      setPerOs('C:\\C64\\GTKVICE\\bin\\x64sc.exe', 'osx', '/Applications/vice/bin/x64sc', 'osx'),
+    ).toEqual({
+      windows: 'C:\\C64\\GTKVICE\\bin\\x64sc.exe',
+      osx: '/Applications/vice/bin/x64sc',
+    });
+  });
+  it('edits another OS slot without touching this one', () => {
+    expect(setPerOs('/usr/bin/java', 'windows', 'C:\\jdk\\bin\\java.exe', 'osx')).toEqual({
+      osx: '/usr/bin/java',
+      windows: 'C:\\jdk\\bin\\java.exe',
+    });
+  });
+  it('clears a slot and collapses back to a string, then to undefined', () => {
+    const both = { osx: '/a', windows: 'C:\\a' };
+    expect(setPerOs(both, 'windows', '', 'osx')).toBe('/a');
+    expect(setPerOs('/a', 'osx', ' ', 'osx')).toBeUndefined();
   });
 });

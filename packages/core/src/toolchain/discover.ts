@@ -14,7 +14,9 @@ import { homedir } from 'node:os';
 import { posix, win32 } from 'node:path';
 import { envVarFor, type SharedToolConfig, type ToolKey } from './sharedConfig';
 
-export type ToolSource = 'setting' | 'env' | 'shared-config' | 'path' | 'search';
+import type { ToolSource } from './types';
+
+export type { ToolSource } from './types';
 
 export interface ToolCandidate {
   readonly key: ToolKey;

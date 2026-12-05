@@ -10,10 +10,11 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, posix, win32 } from 'node:path';
 
-export type ToolKey =
-  'java' | 'kickass_jar' | 'x64sc' | 'c1541' | 'petcat' | 'exomizer' | 'regenerator' | 'retrodebugger';
+import type { ToolKey } from './types';
+
+export type { ToolKey } from './types';
 
 export type SharedToolConfig = Partial<Record<ToolKey, string>> & Record<string, unknown>;
 
@@ -21,10 +22,12 @@ export function sharedConfigPath(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string {
+  // Join with the target platform's rules (not the host's), so the result is right in tests too.
   if (platform === 'win32') {
-    return join(env.APPDATA ?? join(homedir(), 'AppData', 'Roaming'), 'c64-agent-kit', 'config.json');
+    const base = env.APPDATA ?? win32.join(homedir(), 'AppData', 'Roaming');
+    return win32.join(base, 'c64-agent-kit', 'config.json');
   }
-  return join(env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), 'c64-agent-kit', 'config.json');
+  return posix.join(env.XDG_CONFIG_HOME ?? posix.join(homedir(), '.config'), 'c64-agent-kit', 'config.json');
 }
 
 /** Environment variable c64.py uses for a tool, e.g. `C64_KICKASS_JAR`. */

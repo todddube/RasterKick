@@ -54,6 +54,12 @@
     ],
     "commands": [
       {
+        "command": "rasterkick.openSetup",
+        "title": "Open Setup",
+        "category": "RasterKick",
+        "icon": "$(settings-gear)"
+      },
+      {
         "command": "rasterkick.build",
         "title": "Build",
         "category": "RasterKick",
@@ -632,5 +638,9 @@
     "watch": "node esbuild.mjs --watch",
     "test:extension": "npm run build && vscode-test",
     "package": "npm run build && node -e \"require('fs').mkdirSync('../../dist',{recursive:true})\" && vsce package --no-dependencies --out ../../dist/rasterkick.vsix"
+  },
+  "devDependencies": {
+    "@vscode-elements/elements": "^2.5.1",
+    "@vscode/codicons": "^0.0.45"
   }
 }

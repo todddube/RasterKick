@@ -12,7 +12,7 @@
   },
   "scripts": {
     "build": "npm run build -w packages/extension",
-    "typecheck": "tsc -p packages/core && tsc -p packages/extension",
+    "typecheck": "tsc -p packages/core && tsc -p packages/extension && tsc -p packages/extension/src/webview",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

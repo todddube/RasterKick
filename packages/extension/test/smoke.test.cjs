@@ -44,6 +44,7 @@ suite('RasterKick smoke', () => {
       'rasterkick.toggleVideoStandard',
       'rasterkick.createProjectFile',
       'rasterkick.menu',
+      'rasterkick.openSetup',
     ]) {
       assert.ok(commands.includes(id), `missing command ${id}`);
     }
@@ -52,6 +53,15 @@ suite('RasterKick smoke', () => {
   test('provides the "RasterKick: build" task', async () => {
     const tasks = await vscode.tasks.fetchTasks({ type: 'rasterkick' });
     assert.ok(tasks.some((t) => t.name === 'build' && t.source === 'RasterKick'));
+  });
+
+  test('Open Setup shows the Setup panel', async () => {
+    await vscode.commands.executeCommand('rasterkick.openSetup');
+    const labels = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).map((t) => t.label);
+    for (let i = 0; i < 50 && !labels().includes('RasterKick Setup'); i++)
+      await new Promise((r) => setTimeout(r, 100));
+    assert.ok(labels().includes('RasterKick Setup'), `tabs: ${labels().join(', ')}`);
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
   });
 
   (hasKickAss ? test : test.skip)('builds hello.asm into bin/hello.prg with debug artifacts', async () => {
