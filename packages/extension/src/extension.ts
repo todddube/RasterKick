@@ -1,17 +1,26 @@
 import * as vscode from 'vscode';
-import { DEFAULT_VIDEO_STANDARD, FRAME_TIMING } from '@rasterkick/core';
+import { existsSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+import { PROJECT_FILE, type ToolKey } from '@rasterkick/core';
+import { BuildService } from './build';
+import { chooseToolPath, runDoctor } from './doctor';
+import { importSettings } from './importSettings';
+import { projectOutDir, projectVideo, resolveProject } from './project';
+import { RunService } from './run';
+import { StatusBar, showMenu, toggleVideoStandard } from './statusBar';
+import { RasterKickTaskProvider } from './tasks';
+import { Toolchain } from './toolchain';
 
 /**
- * RasterKick extension entry point.
- *
- * M0 scaffold: activates on the `kickass` language, sets up the output channel and the
- * status bar item that later milestones fill in (backend · video standard · agent).
- * See spec/03-roadmap.md for what lands when.
+ * RasterKick extension entry point. M1: build (task + Problems), run in VICE / RetroDebugger /
+ * custom, Doctor, status bar switches, settings import. See spec/03-roadmap.md.
  */
 
-/** Exposed to tests and to other extensions via `vscode.extensions.getExtension(...).exports`. */
+/** Exposed to tests and other extensions via `vscode.extensions.getExtension(...).exports`. */
 export interface RasterKickApi {
   readonly version: string;
+  readonly builds: BuildService;
 }
 
 export function activate(context: vscode.ExtensionContext): RasterKickApi {
@@ -19,33 +28,76 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
   const output = vscode.window.createOutputChannel('RasterKick');
   output.appendLine(`RasterKick ${version} activated.`);
 
-  const timing = FRAME_TIMING[DEFAULT_VIDEO_STANDARD];
-  const status = vscode.window.createStatusBarItem('rasterkick.status', vscode.StatusBarAlignment.Left, 50);
-  status.name = 'RasterKick';
-  status.text = `$(chip) ${timing.standard.toUpperCase()}`;
-  status.tooltip = `RasterKick ${version}: ${timing.chip}, ${timing.cyclesPerFrame} cycles/frame`;
-  status.command = 'rasterkick.about';
+  const toolchain = new Toolchain();
+  const builds = new BuildService(toolchain, output);
+  const runs = new RunService(toolchain, builds, output);
+  const statusBar = new StatusBar();
 
-  const updateVisibility = (editor: vscode.TextEditor | undefined): void => {
-    if (editor?.document.languageId === 'kickass') status.show();
-    else status.hide();
-  };
-  updateVisibility(vscode.window.activeTextEditor);
+  const command = (id: string, fn: (...args: never[]) => unknown): vscode.Disposable =>
+    vscode.commands.registerCommand(id, async (...args: never[]) => {
+      try {
+        await fn(...args);
+      } catch (e) {
+        output.appendLine(`✘ ${id}: ${(e as Error).stack ?? String(e)}`);
+        void vscode.window.showErrorMessage(`RasterKick: ${(e as Error).message}`);
+      }
+    });
 
   context.subscriptions.push(
     output,
-    status,
-    vscode.window.onDidChangeActiveTextEditor(updateVisibility),
-    vscode.commands.registerCommand('rasterkick.about', () => {
+    toolchain,
+    builds,
+    runs,
+    statusBar,
+    vscode.tasks.registerTaskProvider(RasterKickTaskProvider.type, new RasterKickTaskProvider(builds)),
+
+    command('rasterkick.build', async () => {
+      const project = resolveProject();
+      if (!project) return;
+      const outcome = await builds.build(project);
+      if (outcome && !outcome.result.ok) output.show(true);
+    }),
+    command('rasterkick.buildAndRun', () => runs.buildAndRun()),
+    command('rasterkick.run', () => runs.runLast()),
+    command('rasterkick.runInVice', () => runs.buildAndRun('vice')),
+    command('rasterkick.runInRetroDebugger', () => runs.buildAndRun('retrodebugger')),
+    command('rasterkick.stopEmulator', () => {
+      const n = runs.stopAll();
+      void vscode.window.setStatusBarMessage(`RasterKick: stopped ${n} emulator(s)`, 3000);
+    }),
+    command('rasterkick.switchRunTarget', showMenu),
+    command('rasterkick.toggleVideoStandard', toggleVideoStandard),
+    command('rasterkick.menu', showMenu),
+    command('rasterkick.doctor', () => runDoctor(toolchain, output)),
+    command('rasterkick.chooseToolPath', (key: ToolKey) => chooseToolPath(key, toolchain)),
+    command('rasterkick.importSettings', importSettings),
+    command('rasterkick.createProjectFile', createProjectFile),
+    command('rasterkick.about', () => {
       void vscode.window.showInformationMessage(
-        `RasterKick ${version} (preview). Build, run and debug arrive in M1/M2.`,
+        `RasterKick ${version} (preview): build and run (M1). The debugger arrives in M2.`,
       );
     }),
   );
 
-  return { version };
+  return { version, builds };
 }
 
 export function deactivate(): void {
-  // Nothing to tear down yet: subscriptions are disposed by VS Code.
+  // Subscriptions are disposed by VS Code; emulators keep running on purpose.
+}
+
+/** Writes rasterkick.json for the active project (A3), or opens the existing one. */
+async function createProjectFile(): Promise<void> {
+  const project = resolveProject();
+  if (!project) return;
+  const path = project.configPath ?? join(project.dir, PROJECT_FILE);
+  if (!existsSync(path)) {
+    const content = {
+      main: relative(project.dir, project.main).replace(/\\/g, '/'),
+      outDir: projectOutDir(project),
+      video: projectVideo(project),
+    };
+    await writeFile(path, `${JSON.stringify(content, null, 2)}\n`, 'utf8');
+  }
+  await vscode.window.showTextDocument(vscode.Uri.file(path));
 }

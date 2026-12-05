@@ -54,9 +54,576 @@
     ],
     "commands": [
       {
+        "command": "rasterkick.build",
+        "title": "Build",
+        "category": "RasterKick",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "rasterkick.buildAndRun",
+        "title": "Build and Run",
+        "category": "RasterKick",
+        "icon": "$(play)"
+      },
+      {
+        "command": "rasterkick.run",
+        "title": "Run Last Build",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.runInVice",
+        "title": "Build and Run in VICE",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.runInRetroDebugger",
+        "title": "Build and Run in RetroDebugger",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.stopEmulator",
+        "title": "Stop Emulator",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.switchRunTarget",
+        "title": "Switch Run Target (VICE / RetroDebugger / Custom)",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.toggleVideoStandard",
+        "title": "Toggle NTSC/PAL",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.doctor",
+        "title": "Doctor: Check Tools",
+        "category": "RasterKick",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "rasterkick.importSettings",
+        "title": "Import Settings from Other C64 Extensions",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.createProjectFile",
+        "title": "Create rasterkick.json for This Project",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.menu",
+        "title": "Menu",
+        "category": "RasterKick"
+      },
+      {
         "command": "rasterkick.about",
         "title": "About",
         "category": "RasterKick"
+      }
+    ],
+    "configuration": {
+      "title": "RasterKick",
+      "properties": {
+        "rasterkick.java.path": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 1,
+          "markdownDescription": "Java executable for Kick Assembler (Java 8+). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rasterkick.kickass.jar": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 2,
+          "markdownDescription": "Path to `KickAss.jar`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rasterkick.kickass.classpath": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "order": 3,
+          "markdownDescription": "Extra jars (Kick Assembler plugins) added to the class path."
+        },
+        "rasterkick.kickass.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "order": 4,
+          "markdownDescription": "Extra Kick Assembler arguments for every build. `KickAss.cfg` next to the jar is still read."
+        },
+        "rasterkick.kickass.defines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "order": 5,
+          "markdownDescription": "Preprocessor symbols passed as `-define NAME`."
+        },
+        "rasterkick.kickass.libdirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "order": 6,
+          "markdownDescription": "Library directories (`-libdir`), relative to the project directory."
+        },
+        "rasterkick.build.outDir": {
+          "type": "string",
+          "default": "bin",
+          "order": 10,
+          "markdownDescription": "Output directory, relative to the project directory. RasterKick never empties it."
+        },
+        "rasterkick.build.debugArtifacts": {
+          "type": "string",
+          "enum": [
+            "always",
+            "never"
+          ],
+          "default": "always",
+          "order": 11,
+          "markdownDescription": "Emit `-debugdump` (.dbg) and `-vicesymbols` (.vs) for debuggers and labels.",
+          "enumDescriptions": [
+            "Always emit .dbg and .vs (tiny files; needed by RetroDebugger's source view and VICE labels).",
+            "Never emit them."
+          ]
+        },
+        "rasterkick.video.standard": {
+          "type": "string",
+          "enum": [
+            "ntsc",
+            "pal"
+          ],
+          "default": "ntsc",
+          "order": 20,
+          "markdownDescription": "Video standard for running and timing tools. NTSC first: its 17095-cycle frame is the tighter budget. A project's `rasterkick.json` `video` overrides this."
+        },
+        "rasterkick.run.target": {
+          "type": "string",
+          "enum": [
+            "vice",
+            "retrodebugger",
+            "custom"
+          ],
+          "default": "vice",
+          "order": 21,
+          "markdownDescription": "What **Run** (Ctrl+F5) uses.",
+          "enumDescriptions": [
+            "VICE (x64sc).",
+            "RetroDebugger (source view from the .dbg file).",
+            "The command in `rasterkick.custom.command`."
+          ]
+        },
+        "rasterkick.debug.backend": {
+          "type": "string",
+          "enum": [
+            "vice",
+            "retrodebugger"
+          ],
+          "default": "vice",
+          "order": 22,
+          "markdownDescription": "Debugger backend for **Debug** (F5). The VS Code debugger arrives in M2 (VICE) and M3 (RetroDebugger)."
+        },
+        "rasterkick.vice.path": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 30,
+          "markdownDescription": "VICE emulator (`x64sc`). On macOS pick the `bin/x64sc` wrapper or `VICE.app`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rasterkick.vice.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "order": 31,
+          "markdownDescription": "Extra VICE arguments, added before the program."
+        },
+        "rasterkick.vice.autostartMode": {
+          "type": "string",
+          "enum": [
+            "inject",
+            "virtualfs",
+            "disk"
+          ],
+          "default": "inject",
+          "order": 32,
+          "markdownDescription": "How VICE loads the PRG (`-autostartprgmode`). `inject` is fastest."
+        },
+        "rasterkick.vice.warpOnLoad": {
+          "type": "boolean",
+          "default": true,
+          "order": 33,
+          "markdownDescription": "Warp while autostarting (`-autostart-warp`)."
+        },
+        "rasterkick.vice.jamAction": {
+          "type": "number",
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "default": 2,
+          "order": 34,
+          "markdownDescription": "What VICE does on a CPU JAM (`-jamaction`): 0 ask, 1 continue, 2 open the monitor, 3 reset, 4 power cycle, 5 quit.",
+          "enumDescriptions": [
+            "Ask (modal dialog)",
+            "Continue",
+            "Open the monitor",
+            "Reset",
+            "Power cycle",
+            "Quit"
+          ]
+        },
+        "rasterkick.vice.loadLabels": {
+          "type": "boolean",
+          "default": true,
+          "order": 35,
+          "markdownDescription": "Load your labels into VICE's monitor (`-moncommands`, label lines only, so `.break` does not stop a plain Run)."
+        },
+        "rasterkick.vice.replaceRunning": {
+          "type": "boolean",
+          "default": true,
+          "order": 36,
+          "markdownDescription": "Close the VICE that RasterKick started for this project before running again (until M2 reloads into the running emulator). Other VICE windows are never touched."
+        },
+        "rasterkick.retrodebugger.path": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 40,
+          "markdownDescription": "RetroDebugger executable. On macOS pick `Retro Debugger.app`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rasterkick.retrodebugger.mode": {
+          "type": "string",
+          "enum": [
+            "launchOnly",
+            "live"
+          ],
+          "default": "launchOnly",
+          "order": 41,
+          "markdownDescription": "`launchOnly`: start RetroDebugger and debug in its own UI. `live`: the VS Code debugger over RetroDebugger's WebSocket server (M3).",
+          "enumDescriptions": [
+            "Launch / reload RetroDebugger; debug in RetroDebugger's UI.",
+            "VS Code debugger over WebSocket (arrives in M3)."
+          ]
+        },
+        "rasterkick.retrodebugger.machine": {
+          "type": "string",
+          "enum": [
+            "c64",
+            "c64u"
+          ],
+          "default": "c64",
+          "order": 42,
+          "markdownDescription": "`c64` = emulated C64 (VICE core). `c64u` = a real C64 Ultimate."
+        },
+        "rasterkick.retrodebugger.usePass": {
+          "type": "boolean",
+          "default": true,
+          "order": 43,
+          "markdownDescription": "Reload into the running RetroDebugger (`-pass`) instead of opening another window."
+        },
+        "rasterkick.retrodebugger.wait": {
+          "type": "number",
+          "default": 500,
+          "minimum": 0,
+          "order": 44,
+          "markdownDescription": "Milliseconds RetroDebugger waits before loading (`-wait`)."
+        },
+        "rasterkick.retrodebugger.start": {
+          "type": "string",
+          "enum": [
+            "autojmp",
+            "alwaysjmp",
+            "jmp",
+            "none"
+          ],
+          "default": "autojmp",
+          "order": 45,
+          "markdownDescription": "How to start the program: `autojmp` (follow a BASIC SYS line), `alwaysjmp` (jump to the load address), `jmp` (jump to `rasterkick.retrodebugger.jmpAddress`), `none`."
+        },
+        "rasterkick.retrodebugger.jmpAddress": {
+          "type": "string",
+          "default": "",
+          "order": 46,
+          "markdownDescription": "Start address for `start: jmp`: `$0810`, `0x0810`, decimal, or a label name from the build."
+        },
+        "rasterkick.retrodebugger.unpause": {
+          "type": "boolean",
+          "default": true,
+          "order": 47,
+          "markdownDescription": "Start running immediately (`-unpause`)."
+        },
+        "rasterkick.retrodebugger.loadDebugInfo": {
+          "type": "boolean",
+          "default": true,
+          "order": 48,
+          "markdownDescription": "Load the `.dbg` file (`-debuginfo`) for RetroDebugger's source view."
+        },
+        "rasterkick.retrodebugger.loadSymbols": {
+          "type": "boolean",
+          "default": true,
+          "order": 49,
+          "markdownDescription": "Load labels (`-symbols`)."
+        },
+        "rasterkick.retrodebugger.syncBreakpoints": {
+          "type": "boolean",
+          "default": true,
+          "order": 50,
+          "markdownDescription": "Send your VS Code gutter breakpoints and `.break` directives to RetroDebugger (`-breakpoints`)."
+        },
+        "rasterkick.retrodebugger.layoutsFile": {
+          "type": "string",
+          "default": "",
+          "order": 51,
+          "markdownDescription": "Layouts file (`--layouts-file`), e.g. `${workspaceFolder}/.rasterkick/rd-layouts.dat` to keep your RetroDebugger workspace in the repo."
+        },
+        "rasterkick.retrodebugger.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "order": 52,
+          "markdownDescription": "Extra RetroDebugger arguments. Unknown options pass through to its VICE core (e.g. `-ntsc`)."
+        },
+        "rasterkick.custom.command": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 60,
+          "markdownDescription": "Command for `run.target: custom`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rasterkick.custom.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "order": 61,
+          "markdownDescription": "Arguments for the custom command. Variables: `${prg}`, `${dbg}`, `${vs}`, `${projectDir}`, `${video}`."
+        },
+        "rasterkick.tools.c1541": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 70,
+          "markdownDescription": "VICE `c1541` (disk images). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rasterkick.tools.petcat": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 71,
+          "markdownDescription": "VICE `petcat` (BASIC). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rasterkick.tools.exomizer": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 72,
+          "markdownDescription": "`exomizer` (packing). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "properties": {
+            "osx": {
+              "type": "string"
+            },
+            "windows": {
+              "type": "string"
+            },
+            "linux": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "rasterkick.build",
+        "key": "ctrl+shift+b",
+        "mac": "cmd+shift+b",
+        "when": "editorLangId == kickass"
+      },
+      {
+        "command": "rasterkick.buildAndRun",
+        "key": "ctrl+f5",
+        "mac": "ctrl+f5",
+        "when": "editorLangId == kickass"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "rasterkick.buildAndRun",
+          "when": "editorLangId == kickass",
+          "group": "navigation@1"
+        },
+        {
+          "command": "rasterkick.build",
+          "when": "editorLangId == kickass",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "rasterkick.menu",
+          "when": "false"
+        }
+      ]
+    },
+    "grammars": [
+      {
+        "language": "kickass",
+        "scopeName": "source.kickass",
+        "path": "./syntaxes/kickass.tmLanguage.json"
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "rasterkick",
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "enum": [
+              "build"
+            ],
+            "description": "The RasterKick task to run."
+          },
+          "file": {
+            "type": "string",
+            "description": "Any source file of the project; defaults to the active editor."
+          }
+        }
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": "rasterkick.json",
+        "url": "./schemas/rasterkick.schema.json"
       }
     ]
   },

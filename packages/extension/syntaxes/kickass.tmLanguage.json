@@ -1,0 +1,151 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Kick Assembler",
+  "scopeName": "source.kickass",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#preprocessor" },
+    { "include": "#label-definition" },
+    { "include": "#declarations" },
+    { "include": "#directives" },
+    { "include": "#mnemonics" },
+    { "include": "#registers" },
+    { "include": "#numbers" },
+    { "include": "#builtins" },
+    { "include": "#function-call" },
+    { "include": "#operators" },
+    { "include": "#label-reference" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.kickass", "match": "//.*$" },
+        { "name": "comment.block.kickass", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.kickass",
+          "begin": "@?\"",
+          "end": "\"",
+          "patterns": [{ "name": "constant.character.escape.kickass", "match": "\\\\." }]
+        },
+        { "name": "string.quoted.single.kickass", "match": "'(\\\\.|[^'\\\\])'" }
+      ]
+    },
+    "preprocessor": {
+      "patterns": [
+        {
+          "match": "^\\s*(#(?:import|importonce|importif|define|undef|if|elif|else|endif))\\b",
+          "captures": { "1": { "name": "keyword.control.directive.preprocessor.kickass" } }
+        }
+      ]
+    },
+    "label-definition": {
+      "patterns": [
+        {
+          "comment": "label: / !local: / !: (anonymous)",
+          "match": "^\\s*(!?[A-Za-z_][A-Za-z0-9_]*|!)\\s*(:)",
+          "captures": {
+            "1": { "name": "entity.name.function.label.kickass" },
+            "2": { "name": "punctuation.separator.label.kickass" }
+          }
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "(\\.(?:macro|function|pseudocommand))\\s+(@?[A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "storage.type.kickass" },
+            "2": { "name": "entity.name.function.kickass" }
+          }
+        },
+        {
+          "match": "(\\.(?:const|var|label|enum|struct|namespace|filenamespace|segmentdef|segment|plugin))\\s+(@?[A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "storage.type.kickass" },
+            "2": { "name": "variable.other.constant.kickass" }
+          }
+        }
+      ]
+    },
+    "directives": {
+      "patterns": [
+        {
+          "name": "keyword.control.flow.kickass",
+          "match": "\\.(?:if|else|for|while|return|eval|break|watch|errorif|error|assert|asserterror)\\b"
+        },
+        {
+          "name": "keyword.other.directive.kickass",
+          "match": "\\.(?:align|byte|by|word|wo|dword|dw|text|te|fill|fillword|lohifill|pc|pseudopc|encoding|import|importonce|print|printnow|cpu|disk|file|memblock|modify|define|zp|segmentout|outfile|easyfill|label|const|var|enum|struct|namespace|filenamespace|segment|segmentdef|macro|function|pseudocommand|plugin)\\b"
+        },
+        { "name": "keyword.other.star-assignment.kickass", "match": "^\\s*\\*\\s*=" }
+      ]
+    },
+    "mnemonics": {
+      "patterns": [
+        {
+          "comment": "Official 6502 opcodes, optionally with KickAss addressing-mode suffixes (lda.z, jmp.abs ...)",
+          "name": "keyword.mnemonic.kickass",
+          "match": "(?i)\\b(?:adc|and|asl|bcc|bcs|beq|bit|bmi|bne|bpl|brk|bvc|bvs|clc|cld|cli|clv|cmp|cpx|cpy|dec|dex|dey|eor|inc|inx|iny|jmp|jsr|lda|ldx|ldy|lsr|nop|ora|pha|php|pla|plp|rol|ror|rti|rts|sbc|sec|sed|sei|sta|stx|sty|tax|tay|tsx|txa|txs|tya)(?:\\.(?:z|zp|abs|a|i|imm|zpx|zpy|absx|absy|izpx|izpy|ind))?\\b"
+        },
+        {
+          "comment": "Illegal (undocumented) 6510 opcodes",
+          "name": "keyword.mnemonic.illegal.kickass",
+          "match": "(?i)\\b(?:ahx|alr|anc|anc2|arr|axs|dcp|isc|las|lax|rla|rra|sax|sbc2|shx|shy|slo|sre|tas|xaa|sha|lxa|ane|sbx|dcm|ins|isb|jam|kil)\\b"
+        },
+        {
+          "comment": "65C02 additions (KickAss .cpu _65c02)",
+          "name": "keyword.mnemonic.65c02.kickass",
+          "match": "(?i)\\b(?:bra|phx|phy|plx|ply|stz|trb|tsb|bbr[0-7]|bbs[0-7]|rmb[0-7]|smb[0-7]|stp|wai)\\b"
+        }
+      ]
+    },
+    "registers": {
+      "patterns": [{ "name": "variable.language.register.kickass", "match": "(?<=,)\\s*[xyXY]\\b" }]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.hex.kickass", "match": "#?<?>?\\$[0-9A-Fa-f]+\\b" },
+        { "name": "constant.numeric.binary.kickass", "match": "#?<?>?%[01]+\\b" },
+        { "name": "constant.numeric.decimal.kickass", "match": "#?<?>?\\b[0-9]+(?:\\.[0-9]+)?\\b" },
+        { "name": "constant.language.kickass", "match": "\\b(?:true|false|null|PI|E)\\b" }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.kickass",
+          "match": "\\b(?:BasicUpstart2?|LoadSid|LoadBinary|LoadPicture|createFile|toIntString|toBinaryString|toHexString|toOctalString|asNumber|asBoolean|List|Hashtable|Vector|Matrix|RotationMatrix|ScaleMatrix|MoveMatrix|PerspectiveMatrix|abs|acos|asin|atan|atan2|cbrt|ceil|cos|cosh|exp|expm1|floor|hypot|IEEEremainder|log|log10|log1p|max|min|mod|pow|random|round|signum|sin|sinh|sqrt|tan|tanh|toDegrees|toRadians|getPath|getFilename|getSegment|cmdLineVars)\\b"
+        }
+      ]
+    },
+    "function-call": {
+      "patterns": [
+        {
+          "match": "\\b(@?[A-Za-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+          "captures": { "1": { "name": "entity.name.function.call.kickass" } }
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        { "name": "keyword.operator.kickass", "match": "==|!=|<=|>=|&&|\\|\\||<<|>>|[-+*/&|^~!<>=]" },
+        { "name": "keyword.operator.immediate.kickass", "match": "#" }
+      ]
+    },
+    "label-reference": {
+      "patterns": [
+        { "name": "variable.other.label.anonymous.kickass", "match": "!\\++|!-+" },
+        {
+          "name": "variable.other.label.kickass",
+          "match": "\\b@?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*\\b"
+        }
+      ]
+    }
+  }
+}

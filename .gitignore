@@ -9,3 +9,6 @@ coverage/
 # KickAss build output in fixtures/examples
 **/bin/*.prg
 **/bin/buildlog.txt
+
+# build output of test fixtures
+packages/extension/test/fixtures/**/bin/

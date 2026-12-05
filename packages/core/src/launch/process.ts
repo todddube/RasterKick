@@ -51,14 +51,38 @@ export function launch(exe: string, args: readonly string[], opts: LaunchOptions
     exited,
     isRunning: () => running,
     kill: () => {
-      if (!running || child.pid === undefined) return;
+      const pid = child.pid;
+      if (pid === undefined) return;
+      if (process.platform === 'win32') {
+        if (running) child.kill();
+        return;
+      }
+      // Detached on POSIX: signal the whole process group. On macOS the VICE bin/ wrapper runs
+      // bash → VICE.sh → x64sc; the scripts exit on SIGTERM at once, but x64sc can ignore it
+      // (e.g. while warping through autostart), so escalate to SIGKILL if the group survives.
+      const groupAlive = (): boolean => {
+        try {
+          process.kill(-pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      if (!groupAlive()) return;
       try {
-        // Detached on POSIX: kill the whole process group (the VICE bin/ wrapper starts a child).
-        if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM');
-        else child.kill();
+        process.kill(-pid, 'SIGTERM');
       } catch {
         child.kill();
       }
+      setTimeout(() => {
+        if (groupAlive()) {
+          try {
+            process.kill(-pid, 'SIGKILL');
+          } catch {
+            // already gone
+          }
+        }
+      }, 2000).unref();
     },
   };
 }

@@ -1,30 +1,129 @@
-// M0 exit criterion: the extension activates when a Kick Assembler file is opened.
+// Extension smoke tests (run inside VS Code by @vscode/test-cli).
+// M0: activation on .asm. M1: commands, task provider, and (when Kick Assembler is installed)
+// a real build that produces a .prg and puts errors in the Problems panel.
 const assert = require('node:assert');
+const fs = require('node:fs');
 const path = require('node:path');
 const vscode = require('vscode');
 
 const EXTENSION_ID = 'retrodub.rasterkick';
+const FIXTURES = path.join(__dirname, 'fixtures');
+const JAR = process.env.C64_KICKASS_JAR || '/Applications/KickAssembler/KickAss.jar';
+const hasKickAss = fs.existsSync(JAR);
+
+async function open(rel) {
+  const doc = await vscode.workspace.openTextDocument(path.join(FIXTURES, rel));
+  await vscode.window.showTextDocument(doc);
+  return doc;
+}
 
 suite('RasterKick smoke', () => {
   test('is installed', () => {
-    const ext = vscode.extensions.getExtension(EXTENSION_ID);
-    assert.ok(ext, `${EXTENSION_ID} not found`);
+    assert.ok(vscode.extensions.getExtension(EXTENSION_ID), `${EXTENSION_ID} not found`);
   });
 
   test('opening an .asm file sets language "kickass" and activates the extension', async () => {
-    const file = path.join(__dirname, 'fixtures', 'hello.asm');
-    const doc = await vscode.workspace.openTextDocument(file);
-    await vscode.window.showTextDocument(doc);
+    const doc = await open('hello.asm');
     assert.strictEqual(doc.languageId, 'kickass');
-
     const ext = vscode.extensions.getExtension(EXTENSION_ID);
     const api = await ext.activate();
     assert.ok(ext.isActive);
     assert.match(api.version, /^\d+\.\d+\.\d+/);
   });
 
-  test('registers the About command', async () => {
+  test('registers the M1 commands', async () => {
     const commands = await vscode.commands.getCommands(true);
-    assert.ok(commands.includes('rasterkick.about'));
+    for (const id of [
+      'rasterkick.build',
+      'rasterkick.buildAndRun',
+      'rasterkick.run',
+      'rasterkick.runInVice',
+      'rasterkick.runInRetroDebugger',
+      'rasterkick.doctor',
+      'rasterkick.importSettings',
+      'rasterkick.toggleVideoStandard',
+      'rasterkick.createProjectFile',
+      'rasterkick.menu',
+    ]) {
+      assert.ok(commands.includes(id), `missing command ${id}`);
+    }
+  });
+
+  test('provides the "RasterKick: build" task', async () => {
+    const tasks = await vscode.tasks.fetchTasks({ type: 'rasterkick' });
+    assert.ok(tasks.some((t) => t.name === 'build' && t.source === 'RasterKick'));
+  });
+
+  (hasKickAss ? test : test.skip)('builds hello.asm into bin/hello.prg with debug artifacts', async () => {
+    await vscode.workspace
+      .getConfiguration('rasterkick')
+      .update('kickass.jar', JAR, vscode.ConfigurationTarget.Global);
+    await open('hello.asm');
+    await vscode.commands.executeCommand('rasterkick.build');
+    for (const f of ['hello.prg', 'hello.dbg', 'hello.vs']) {
+      assert.ok(fs.existsSync(path.join(FIXTURES, 'bin', f)), `bin/${f} was not produced`);
+    }
+  });
+
+  (hasKickAss ? test : test.skip)('puts build errors in the Problems panel with exact ranges', async () => {
+    const doc = await open('broken/broken.asm');
+    await vscode.commands.executeCommand('rasterkick.build');
+    const diags = vscode.languages.getDiagnostics(doc.uri);
+    assert.strictEqual(diags.length, 1, JSON.stringify(diags));
+    assert.match(diags[0].message, /Unknown symbol 'nowhere'/);
+    assert.strictEqual(diags[0].range.start.line, 4); // 0-based: line 5
+    assert.strictEqual(diags[0].source, 'Kick Assembler');
+  });
+});
+
+// Opt-in: actually launches emulators (opens windows). RK_RUN_EMULATORS=1 npm run test:extension
+suite('RasterKick run (opt-in, launches emulators)', function () {
+  const { execFileSync } = require('node:child_process');
+  const enabled = process.env.RK_RUN_EMULATORS === '1' && hasKickAss;
+  // The emulator's own command line (x64sc ... -autostart <abs path>), not any shell that mentions it.
+  const VICE_PATTERN = '^[^ ]*x64sc .*-autostart [^ ]*/fixtures/bin/hello[.]prg';
+  const pids = (pattern) => {
+    try {
+      return execFileSync('pgrep', ['-f', pattern], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+  const waitFor = async (fn, ms = 15000) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (fn()) return true;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return false;
+  };
+
+  (enabled ? test : test.skip)(
+    'Build and Run in VICE starts x64sc with the program, Stop Emulator ends it',
+    async () => {
+      await open('hello.asm');
+      await vscode.commands.executeCommand('rasterkick.runInVice');
+      assert.ok(await waitFor(() => pids(VICE_PATTERN).length > 0), 'VICE did not start with hello.prg');
+      await vscode.commands.executeCommand('rasterkick.stopEmulator');
+      const gone = await waitFor(() => pids(VICE_PATTERN).length === 0);
+      if (!gone) {
+        const left = pids(VICE_PATTERN);
+        const ps = execFileSync('ps', ['-o', 'pid,ppid,pgid,stat,command', '-p', left.join(',')], {
+          encoding: 'utf8',
+        });
+        for (const p of left) process.kill(Number(p), 'SIGKILL');
+        assert.fail(`VICE is still running:\n${ps}`);
+      }
+    },
+  );
+
+  (enabled ? test : test.skip)('Build and Run in RetroDebugger passes -prg and -debuginfo', async () => {
+    const before = new Set(pids('Retro Debugger'));
+    await open('hello.asm');
+    await vscode.commands.executeCommand('rasterkick.runInRetroDebugger');
+    const started = await waitFor(() => pids('Retro Debugger').some((p) => !before.has(p)));
+    const mine = pids('Retro Debugger').filter((p) => !before.has(p));
+    for (const p of mine) process.kill(Number(p));
+    assert.ok(started, 'RetroDebugger did not start');
   });
 });
