@@ -3,7 +3,12 @@ import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { PROJECT_FILE, type ToolKey } from '@rasterkick/core';
+import { AgentLog } from './ai/agentLog';
+import { configureAgents, stableMcpScript } from './ai/agents';
+import { BridgeServer } from './ai/bridgeServer';
+import { FixWithAgentProvider, fixWithAgent } from './ai/fixWithAgent';
 import { BuildService } from './build';
+import { settings } from './config';
 import { chooseToolPath, runDoctor } from './doctor';
 import { importSettings } from './importSettings';
 import { projectOutDir, projectVideo, resolveProject } from './project';
@@ -81,6 +86,54 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     }),
   );
 
+  // ── AI (spec/04-ai-agents.md): bridge for external agents, MCP provider for VS Code agents ──
+  const agentLog = new AgentLog();
+  context.subscriptions.push(
+    agentLog,
+    vscode.languages.registerCodeActionsProvider({ language: 'kickass' }, new FixWithAgentProvider(), {
+      providedCodeActionKinds: FixWithAgentProvider.kinds,
+    }),
+    command('rasterkick.fixWithAgent', (uri?: vscode.Uri, diagnostic?: vscode.Diagnostic) =>
+      fixWithAgent(agentLog, uri, diagnostic),
+    ),
+    command('rasterkick.configureAgents', () => configureAgents(context.extensionUri, agentLog)),
+    command('rasterkick.showAgentLog', () => agentLog.show()),
+  );
+  const aiOn = (): boolean =>
+    settings().get<boolean>('ai.enabled', true) && settings().get<boolean>('ai.mcp.enabled', true);
+  let bridge: BridgeServer | undefined;
+  if (aiOn()) {
+    bridge = new BridgeServer(version, builds, toolchain, agentLog);
+    context.subscriptions.push(bridge);
+    bridge.start().catch((e: unknown) => output.appendLine(`Agent bridge not started: ${String(e)}`));
+  }
+  const mcpChanged = new vscode.EventEmitter<void>();
+  context.subscriptions.push(
+    mcpChanged,
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('rasterkick.ai')) mcpChanged.fire();
+    }),
+    vscode.lm.registerMcpServerDefinitionProvider('rasterkick', {
+      onDidChangeMcpServerDefinitions: mcpChanged.event,
+      provideMcpServerDefinitions: () => {
+        if (!aiOn()) return [];
+        // Complete and non-interactive, so VS Code also forwards it to Copilot-harness sessions.
+        // VS Code's own runtime runs the script as Node: no separate Node install needed.
+        const script = vscode.Uri.joinPath(context.extensionUri, 'dist', 'mcp.mjs').fsPath;
+        const env: Record<string, string> = { ELECTRON_RUN_AS_NODE: '1' };
+        if (bridge?.primaryDiscoveryFile) env.RASTERKICK_BRIDGE = bridge.primaryDiscoveryFile;
+        return [new vscode.McpStdioServerDefinition('RasterKick', process.execPath, [script], env, version)];
+      },
+    }),
+  );
+  // Keep the stable copy external agents use in step with this version.
+  if (aiOn()) {
+    try {
+      stableMcpScript(context.extensionUri);
+    } catch (e) {
+      output.appendLine(`Could not refresh the MCP script copy: ${String(e)}`);
+    }
+  }
   return { version, builds };
 }
 

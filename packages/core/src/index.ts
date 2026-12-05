@@ -10,3 +10,5 @@ export * from './toolchain/probe';
 export * from './project/project';
 export * from './launch/launchers';
 export * from './launch/process';
+export * from './ai/bridge';
+export * from './ai/reports';

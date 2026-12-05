@@ -126,6 +126,22 @@
         "command": "rasterkick.about",
         "title": "About",
         "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.fixWithAgent",
+        "title": "Fix Build Errors with AI Agent",
+        "category": "RasterKick",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "rasterkick.configureAgents",
+        "title": "Connect an AI Agent (MCP)\u2026",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.showAgentLog",
+        "title": "Show Agent Tool Log",
+        "category": "RasterKick"
       }
     ],
     "configuration": {
@@ -561,6 +577,44 @@
             }
           },
           "additionalProperties": false
+        },
+        "rasterkick.ai.enabled": {
+          "type": "boolean",
+          "default": true,
+          "order": 80,
+          "markdownDescription": "AI features: \u2728 actions and the RasterKick MCP server for agents. Off removes both."
+        },
+        "rasterkick.ai.agent": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "claude-code",
+            "copilot",
+            "clipboard"
+          ],
+          "default": "auto",
+          "order": 81,
+          "markdownDescription": "Where \u2728 actions send their prompt. `auto` picks the first one found: Claude Code, then Copilot, else the clipboard (paste into any agent).",
+          "enumDescriptions": [
+            "First detected agent.",
+            "Claude Code (VS Code extension or the claude CLI).",
+            "GitHub Copilot Chat, agent mode.",
+            "Copy the prompt to the clipboard."
+          ]
+        },
+        "rasterkick.ai.contextLines": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "maximum": 200,
+          "order": 82,
+          "markdownDescription": "Lines of code around an error included in \u2728 prompts."
+        },
+        "rasterkick.ai.mcp.enabled": {
+          "type": "boolean",
+          "default": true,
+          "order": 83,
+          "markdownDescription": "Offer the RasterKick MCP server (rk_project_info, rk_build, rk_diagnostics) to VS Code agents and run the local bridge that external agents (Claude Code, OpenCode, \u2026) use to reach this window."
         }
       }
     },
@@ -631,6 +685,12 @@
         "fileMatch": "rasterkick.json",
         "url": "./schemas/rasterkick.schema.json"
       }
+    ],
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "rasterkick",
+        "label": "RasterKick (C64 Kick Assembler)"
+      }
     ]
   },
   "scripts": {
@@ -642,5 +702,9 @@
   "devDependencies": {
     "@vscode-elements/elements": "^2.5.1",
     "@vscode/codicons": "^0.0.45"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
   }
 }

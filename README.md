@@ -37,12 +37,13 @@ Nobody integrates RetroDebugger beyond "launch it", and nobody does NTSC/PAL tim
 
 ## Development
 
-Status: **M0 scaffold**. The extension registers the `kickass` language and a status bar item. `@rasterkick/core` has the KickAss `.dbg` source-map parser and NTSC/PAL frame timing, with golden-file tests.
+Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). Next: M2, the language server and the VICE debugger.
 
 ```
 packages/
-├─ core/        # @rasterkick/core: no vscode dependency (toolchain, KickAss outputs, backends…)
-└─ extension/   # the VS Code extension (bundled with esbuild; core is bundled from source)
+├─ core/        # @rasterkick/core: no vscode dependency (toolchain, KickAss build + .dbg/asminfo,
+│               #   launchers, agent bridge protocol)
+└─ extension/   # the VS Code extension: commands, Setup webview, MCP server (dist/mcp.mjs)
 ```
 
 Further packages (language-server, debug-adapter, mcp-server, agent-plugin) are added in the milestones that need them ([roadmap](spec/03-roadmap.md)).
@@ -51,6 +52,7 @@ Further packages (language-server, debug-adapter, mcp-server, agent-plugin) are 
 npm install
 npm run check            # format check, lint, typecheck, unit tests, build
 npm run test:extension   # downloads VS Code and runs the smoke tests
+RK_RUN_EMULATORS=1 npm run test:extension   # also launches VICE / RetroDebugger
 npm run package          # dist/rasterkick.vsix
 ```
 

@@ -33,6 +33,24 @@ const webview = {
   logLevel: 'info',
 };
 
+// The MCP server agents start (stdio). ESM for top-level await; `require` shim for CJS deps.
+const pkg = JSON.parse(await (await import('node:fs/promises')).readFile('package.json', 'utf8'));
+const mcp = {
+  entryPoints: ['src/mcp/server.ts'],
+  bundle: true,
+  outfile: 'dist/mcp.mjs',
+  format: 'esm',
+  platform: 'node',
+  target: 'node20',
+  sourcemap: false,
+  minify: !watch,
+  logLevel: 'info',
+  define: { RASTERKICK_VERSION: JSON.stringify(pkg.version) },
+  banner: {
+    js: "import { createRequire as __rkRequire } from 'node:module'; const require = __rkRequire(import.meta.url);",
+  },
+};
+
 // Static webview assets: our stylesheet and the codicon font used by <vscode-icon>.
 function copyAssets() {
   mkdirSync('dist/webview', { recursive: true });
@@ -43,7 +61,7 @@ function copyAssets() {
 
 copyAssets();
 if (watch) {
-  for (const options of [extension, webview]) await (await esbuild.context(options)).watch();
+  for (const options of [extension, webview, mcp]) await (await esbuild.context(options)).watch();
 } else {
-  await Promise.all([esbuild.build(extension), esbuild.build(webview)]);
+  await Promise.all([esbuild.build(extension), esbuild.build(webview), esbuild.build(mcp)]);
 }

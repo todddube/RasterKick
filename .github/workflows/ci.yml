@@ -30,8 +30,8 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run build # the MCP end-to-end tests use dist/mcp.mjs
       - run: npm test
-      - run: npm run build
 
   extension:
     name: Extension smoke test (${{ matrix.os }})

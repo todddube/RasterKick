@@ -1,6 +1,7 @@
 **
 !dist/extension.js
 !dist/webview/**
+!dist/mcp.mjs
 !language-configuration.json
 !syntaxes/**
 !schemas/**

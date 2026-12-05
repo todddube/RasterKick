@@ -84,6 +84,52 @@ suite('RasterKick smoke', () => {
     assert.strictEqual(diags[0].range.start.line, 4); // 0-based: line 5
     assert.strictEqual(diags[0].source, 'Kick Assembler');
   });
+
+  (hasKickAss ? test : test.skip)('offers "✨ Fix with …" on a Kick Assembler problem', async () => {
+    const doc = await open('broken/broken.asm');
+    await vscode.commands.executeCommand('rasterkick.build');
+    const diag = vscode.languages.getDiagnostics(doc.uri)[0];
+    const actions = await vscode.commands.executeCommand(
+      'vscode.executeCodeActionProvider',
+      doc.uri,
+      diag.range,
+    );
+    assert.ok(
+      actions.some((a) => a.title.startsWith('✨ Fix with')),
+      actions.map((a) => a.title).join(', '),
+    );
+  });
+
+  (hasKickAss ? test : test.skip)(
+    'an agent using the MCP server reaches this window through the bridge',
+    async () => {
+      const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+      const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+      const ext = vscode.extensions.getExtension(EXTENSION_ID);
+      const client = new Client({ name: 'smoke', version: '0' });
+      await client.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: [path.join(ext.extensionPath, 'dist', 'mcp.mjs')],
+          cwd: FIXTURES,
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+        }),
+      );
+      try {
+        const r = await client.callTool({ name: 'rk_build', arguments: { file: 'broken/broken.asm' } });
+        const report = JSON.parse(r.content[0].text);
+        assert.strictEqual(report.via, 'vscode', JSON.stringify(report));
+        assert.strictEqual(report.ok, false);
+        // The agent's build updated the Problems panel the human sees.
+        const diags = vscode.languages.getDiagnostics(
+          vscode.Uri.file(path.join(FIXTURES, 'broken', 'broken.asm')),
+        );
+        assert.ok(diags.some((d) => /nowhere/.test(d.message)));
+      } finally {
+        await client.close();
+      }
+    },
+  );
 });
 
 // Opt-in: actually launches emulators (opens windows). RK_RUN_EMULATORS=1 npm run test:extension

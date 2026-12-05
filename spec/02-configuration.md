@@ -16,19 +16,19 @@ Settings come from four places. Where they overlap, the higher row wins:
 
 ### Toolchain
 
-| Key                                             | Type                             | Default       | Notes                                                                            |
-| ----------------------------------------------- | -------------------------------- | ------------- | -------------------------------------------------------------------------------- |
-| `java.path`                                     | path                             | auto          | setting → `JAVA_HOME` → `/usr/libexec/java_home` → PATH                          |
-| `kickass.jar`                                   | path                             | auto          | `/Applications/KickAssembler/KickAss.jar`, `C:\C64\KickAssembler\KickAss.jar`, … |
-| `kickass.classpath`                             | string[]                         | `[]`          | plugin jars                                                                      |
-| `kickass.args`                                  | string[]                         | `[]`          | extra args for every build (`KickAss.cfg` is still honored)                      |
-| `kickass.defines`                               | object                           | `{}`          | `-define` symbols                                                                |
-| `kickass.libdirs`                               | string[]                         | `[]`          | relative to the project                                                          |
-| `build.outDir`                                  | string                           | `"bin"`       |                                                                                  |
-| `build.cleanOwnArtifactsOnly`                   | bool                             | `true`        | never wipe the whole `bin/`                                                      |
-| `build.debugArtifacts`                          | `"always"\|"debugOnly"\|"never"` | `"debugOnly"` | `-debugdump` + `-vicesymbols`                                                    |
-| `build.postBuild`                               | Step[]                           | `[]`          | e.g. `{ "run": "exomizer", "args": [...] }`                                      |
-| `tools.c1541`, `tools.petcat`, `tools.exomizer` | path                             | auto          |                                                                                  |
+| Key                                             | Type                | Default    | Notes                                                                                                            |
+| ----------------------------------------------- | ------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `java.path`                                     | path                | auto       | setting → `JAVA_HOME` → `/usr/libexec/java_home` → PATH                                                          |
+| `kickass.jar`                                   | path                | auto       | `/Applications/KickAssembler/KickAss.jar`, `C:\C64\KickAssembler\KickAss.jar`, …                                 |
+| `kickass.classpath`                             | string[]            | `[]`       | plugin jars                                                                                                      |
+| `kickass.args`                                  | string[]            | `[]`       | extra args for every build (`KickAss.cfg` is still honored)                                                      |
+| `kickass.defines`                               | object              | `{}`       | `-define` symbols                                                                                                |
+| `kickass.libdirs`                               | string[]            | `[]`       | relative to the project                                                                                          |
+| `build.outDir`                                  | string              | `"bin"`    |                                                                                                                  |
+| `build.cleanOwnArtifactsOnly`                   | bool                | `true`     | never wipe the whole `bin/`                                                                                      |
+| `build.debugArtifacts`                          | `"always"\|"never"` | `"always"` | `-debugdump` + `-vicesymbols`. Changed in M1: tiny files that Run needs (RetroDebugger source view, VICE labels) |
+| `build.postBuild`                               | Step[]              | `[]`       | e.g. `{ "run": "exomizer", "args": [...] }`                                                                      |
+| `tools.c1541`, `tools.petcat`, `tools.exomizer` | path                | auto       |                                                                                                                  |
 
 ### Emulator selection
 
@@ -43,17 +43,18 @@ Settings come from four places. Where they overlap, the higher row wins:
 
 ### VICE
 
-| Key                    | Type                            | Default    | Notes                                                                                                       |
-| ---------------------- | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
-| `vice.path`            | path                            | auto       | prefers `vice-arm64-gtk3*/bin/x64sc`. With several installs, uses the highest version (or the one set here) |
-| `vice.machine`         | string                          | `"x64sc"`  | x64sc / x128 / xscpu64 …                                                                                    |
-| `vice.args`            | string[]                        | `[]`       | appended last                                                                                               |
-| `vice.monitorPort`     | number \| `"auto"`              | `"auto"`   | binary monitor port                                                                                         |
-| `vice.autostartMode`   | `"inject"\|"virtualfs"\|"disk"` | `"inject"` | `-autostartprgmode 1/0/2`                                                                                   |
-| `vice.warpOnLoad`      | bool                            | `true`     | `-autostart-warp`                                                                                           |
-| `vice.isolatedConfig`  | bool                            | `true`     | runs with a RasterKick-owned vicerc, so personal VICE settings don't leak in                                |
-| `vice.jamAction`       | number                          | `1`        | no modal dialog on JAM                                                                                      |
-| `vice.loadMonCommands` | bool                            | `true`     | `-moncommands x.vs` (labels in the VICE monitor)                                                            |
+| Key                   | Type                            | Default    | Notes                                                                                                       |
+| --------------------- | ------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `vice.path`           | path                            | auto       | prefers `vice-arm64-gtk3*/bin/x64sc`. With several installs, uses the highest version (or the one set here) |
+| `vice.machine`        | string                          | `"x64sc"`  | x64sc / x128 / xscpu64 …                                                                                    |
+| `vice.args`           | string[]                        | `[]`       | appended last                                                                                               |
+| `vice.monitorPort`    | number \| `"auto"`              | `"auto"`   | binary monitor port                                                                                         |
+| `vice.autostartMode`  | `"inject"\|"virtualfs"\|"disk"` | `"inject"` | `-autostartprgmode 1/0/2`                                                                                   |
+| `vice.warpOnLoad`     | bool                            | `true`     | `-autostart-warp`                                                                                           |
+| `vice.isolatedConfig` | bool                            | n/a        | **Deferred to M2** (agent-launched emulators); interactive runs keep the user's own vicerc                  |
+| `vice.jamAction`      | number                          | `2`        | open the monitor on a JAM (continuing silently would hide crashes)                                          |
+| `vice.loadLabels`     | bool                            | `true`     | label lines only via `-moncommands`, so `.break` does not stop a plain Run                                  |
+| `vice.replaceRunning` | bool                            | `true`     | close the VICE RasterKick started for this project before running again (M2 reloads in place)               |
 
 ### RetroDebugger (configurable as both a run target and a debug backend)
 
