@@ -6,7 +6,7 @@
 
 The owner uses both VICE (3.10 arm64) and RetroDebugger (1.0.0). RetroDebugger has a richer debugging UI of its own: source view from `.dbg`, raster breakpoints, VIC editor, memory plots. It also has a WebSocket server and an MCP server. VICE is the reference emulator and has a well-documented binary monitor.
 
-Existing extensions only *launch* RetroDebugger.
+Existing extensions only _launch_ RetroDebugger.
 
 ## Decision
 

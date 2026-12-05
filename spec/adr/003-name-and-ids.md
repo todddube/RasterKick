@@ -5,6 +5,7 @@
 ## Context
 
 "C64Tools" is generic and already used by several GitHub repos and two Homebrew taps. Other candidates checked:
+
 - **Taken:** "VICE Bridge", "BreadBin".
 - **Soft collision:** "RetroForge".
 - **Free:** "KickVice", "Kickstand64", "RasterKick", "BorderFlash", "VICEKick", "KickRaster".

@@ -12,22 +12,22 @@ Source: the local install `/Applications/RetroDebugger-v1.0.0` (README, `docs/re
 
 ## Command line (from `-help`)
 
-| Flag | Use in RasterKick |
-|---|---|
-| `-prg <file>` | load the build output |
-| `-d64 / -tap / -crt / -reu <file>` | other media types |
-| `-debuginfo <file.dbg>` | **KickAss `-debugdump` output**: source-level view inside RetroDebugger |
-| `-symbols <file>` | labels (VICE `.vs` / KickAss symbols) |
-| `-breakpoints <file>`, `-watch <file>` | generated from VS Code gutter breakpoints / watch list |
-| `-wait <ms>` | delay before tasks (old extensions used 2500) |
-| `-jmp <addr>`, `-autojmp`, `-alwaysjmp` | start strategy |
-| `-autorundisk` | for d64 output |
-| `-snapshot <file>` | fast restart from a known state |
-| `-unpause`, `-reset`, `-detacheverything` | |
-| `--layouts-file <file>` | **per-project layout file** (commit it in the repo) |
-| `-c64` / `-c64u` (`-ultimate`) | emulator vs **real C64 Ultimate** backend |
-| `-pass` | **send params to an already-running instance**: rebuild & reload without restarting the app |
-| `-clearsettings`, `-fullscreen`, `-soundout`, `-playlist` | |
+| Flag                                                      | Use in RasterKick                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `-prg <file>`                                             | load the build output                                                                       |
+| `-d64 / -tap / -crt / -reu <file>`                        | other media types                                                                           |
+| `-debuginfo <file.dbg>`                                   | **KickAss `-debugdump` output**: source-level view inside RetroDebugger                     |
+| `-symbols <file>`                                         | labels (VICE `.vs` / KickAss symbols)                                                       |
+| `-breakpoints <file>`, `-watch <file>`                    | generated from VS Code gutter breakpoints / watch list                                      |
+| `-wait <ms>`                                              | delay before tasks (old extensions used 2500)                                               |
+| `-jmp <addr>`, `-autojmp`, `-alwaysjmp`                   | start strategy                                                                              |
+| `-autorundisk`                                            | for d64 output                                                                              |
+| `-snapshot <file>`                                        | fast restart from a known state                                                             |
+| `-unpause`, `-reset`, `-detacheverything`                 |                                                                                             |
+| `--layouts-file <file>`                                   | **per-project layout file** (commit it in the repo)                                         |
+| `-c64` / `-c64u` (`-ultimate`)                            | emulator vs **real C64 Ultimate** backend                                                   |
+| `-pass`                                                   | **send params to an already-running instance**: rebuild & reload without restarting the app |
+| `-clearsettings`, `-fullscreen`, `-soundout`, `-playlist` |                                                                                             |
 
 Note: old C64 Debugger had a numeric `-layout N` (used by captainjinx). The 1.0.0 help does not list it; layouts are named workspaces now. **Verify.**
 

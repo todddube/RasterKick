@@ -1,0 +1,69 @@
+{
+  "name": "rasterkick",
+  "displayName": "RasterKick: C64 Kick Assembler, VICE, RetroDebugger & AI",
+  "description": "Commodore 64 development with Kick Assembler: language server, one debugger for VICE or RetroDebugger, NTSC-first timing tools, Ultimate deploy, and an agent-agnostic AI layer.",
+  "version": "0.0.1",
+  "preview": true,
+  "publisher": "retrodub",
+  "author": "RetroDubTRVA",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/todddube/RasterKick.git",
+    "directory": "packages/extension"
+  },
+  "bugs": {
+    "url": "https://github.com/todddube/RasterKick/issues"
+  },
+  "homepage": "https://github.com/todddube/RasterKick#readme",
+  "engines": {
+    "vscode": "^1.105.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "AI"
+  ],
+  "keywords": [
+    "c64",
+    "commodore 64",
+    "kick assembler",
+    "kickass",
+    "6502",
+    "vice",
+    "retrodebugger",
+    "mcp"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "kickass",
+        "aliases": [
+          "Kick Assembler (RasterKick)",
+          "kickass"
+        ],
+        "extensions": [
+          ".asm",
+          ".inc",
+          ".s"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "rasterkick.about",
+        "title": "About",
+        "category": "RasterKick"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "test:extension": "npm run build && vscode-test",
+    "package": "npm run build && node -e \"require('fs').mkdirSync('../../dist',{recursive:true})\" && vsce package --no-dependencies --out ../../dist/rasterkick.vsix"
+  }
+}

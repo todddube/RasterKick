@@ -52,26 +52,30 @@ The debug adapter talks only to this interface. Each backend reports what it can
 
 ```ts
 interface BackendCapabilities {
-  conditionalBreakpoints: boolean;   // VICE yes; RD: the adapter emulates it
-  rasterBreakpoints: boolean;        // RD native; VICE emulated
-  stepOut: boolean;                  // VICE 0x73; RD emulated
+  conditionalBreakpoints: boolean; // VICE yes; RD: the adapter emulates it
+  rasterBreakpoints: boolean; // RD native; VICE emulated
+  stepOut: boolean; // VICE 0x73; RD emulated
   registerWrite: 'all' | 'pc' | 'none';
-  memoryBanks: string[];             // e.g. ['cpu','ram','rom','io','cart']
+  memoryBanks: string[]; // e.g. ['cpu','ram','rom','io','cart']
   screen: boolean;
   drive1541: boolean;
-  readWhileRunning: boolean;         // VICE: false (any command pauses)
+  readWhileRunning: boolean; // VICE: false (any command pauses)
 }
 
 interface DebugBackend {
   readonly kind: 'vice' | 'retrodebugger';
   capabilities: BackendCapabilities;
-  launch(opts: LaunchOptions): Promise<void>;          // spawn emulator + connect
-  attach(opts: AttachOptions): Promise<void>;          // connect to a running one
+  launch(opts: LaunchOptions): Promise<void>; // spawn emulator + connect
+  attach(opts: AttachOptions): Promise<void>; // connect to a running one
   load(prg: Artifacts, mode: 'reset' | 'inject'): Promise<void>;
-  pause(): Promise<StopInfo>;  resume(): Promise<void>;
-  stepInstruction(): Promise<StopInfo>; stepOver(): Promise<StopInfo>; stepOut(): Promise<StopInfo>;
-  setBreakpoints(bps: BreakpointSpec[]): Promise<BreakpointResult[]>;   // exec | raster | load | store
-  readRegisters(): Promise<Registers>; writeRegister(r: RegName, v: number): Promise<void>;
+  pause(): Promise<StopInfo>;
+  resume(): Promise<void>;
+  stepInstruction(): Promise<StopInfo>;
+  stepOver(): Promise<StopInfo>;
+  stepOut(): Promise<StopInfo>;
+  setBreakpoints(bps: BreakpointSpec[]): Promise<BreakpointResult[]>; // exec | raster | load | store
+  readRegisters(): Promise<Registers>;
+  writeRegister(r: RegName, v: number): Promise<void>;
   readMemory(addr: number, len: number, bank?: string): Promise<Uint8Array>;
   writeMemory(addr: number, data: Uint8Array, bank?: string): Promise<void>;
   screenshot?(): Promise<IndexedImage>;
@@ -81,7 +85,8 @@ interface DebugBackend {
 ```
 
 ### ViceBackend
-- **Codec:** frame encode/decode, a request-id map, and an event stream. Port the *design* of `vscode-cc65-debugger/src/dbg/binary-dto.ts` (MIT, typed). Cross-check behaviour against vs64's `debug_vice.js`.
+
+- **Codec:** frame encode/decode, a request-id map, and an event stream. Port the _design_ of `vscode-cc65-debugger/src/dbg/binary-dto.ts` (MIT, typed). Cross-check behaviour against vs64's `debug_vice.js`.
 - **Launch:**
   - Spawn the resolved `x64sc` (the `bin/` wrapper on macOS) with an argument array and `shell:false`.
   - Arguments: `-binarymonitor -binarymonitoraddress ip4://127.0.0.1:<freePort> +remotemonitor -autostartprgmode 1 -jamaction <n> -<ntsc|pal> [-config <rasterkick vicerc>] [-moncommands x.vs] <user extra args>`.
@@ -91,6 +96,7 @@ interface DebugBackend {
 - **Register ids:** always map them through command `83`; never hard-code them.
 
 ### RetroDebuggerBackend
+
 - **Launch:** `"Retro Debugger" [-pass] -c64|-c64u -wait <ms> -prg <abs> -debuginfo <abs.dbg> -symbols <abs.vs> -breakpoints <generated.brk> [--layouts-file <abs>] [-unpause] [-autojmp|-alwaysjmp|-jmp addr] [passthrough VICE args e.g. -ntsc]`.
 - **Connect:** `ws://<host>:<port>/stream`, then:
   1. `server/hello` and `server/capabilities`.
@@ -102,6 +108,7 @@ interface DebugBackend {
 - **Run-only mode** (no WS): launch and reload via `-pass` still work. Breakpoints come from the generated `-breakpoints` file, and debugging happens in RetroDebugger's own UI. This is the "configure it like the old extensions" path and must always work.
 
 ### SourceMap (`.dbg` parser)
+
 - **Parse the label rows by position.** The header declares 10 columns but each row has 8.
 - **Resolve file indices through `<Sources>` on every build.** They change between runs.
 - Builds `file → line → [addrRanges]` and `addr → {file,line,col}`, labels with segment, and `.break`/`.watch` lists.
@@ -110,6 +117,7 @@ interface DebugBackend {
 - Golden-file tests use `research/samples/kickass-5.25-outputs/`.
 
 ### Language server
+
 - **Parser:** a hand-written lexer plus a recursive-descent parser for directives and scopes. It is error-tolerant and works per file, with an import graph that resolves `-libdir`s.
 - **Symbol index:** symbols are keyed by scope path (`.namespace` / `{}` labels / macro scopes).
 - **Rename:** uses the index, refuses on ambiguity, and also rewrites `label.sub` qualified references.
@@ -120,11 +128,13 @@ interface DebugBackend {
 - **Static data:** opcode and register hover tables are written fresh from the `c64-agent-kit` hardware skill content. CaptainJiNX's MIT JSON is a cross-check, with attribution if any of it is reused.
 
 ### Process management
+
 - Use one `ProcessManager` for every spawn. Always pass an argument array with `shell:false`. Kill the whole process tree on dispose. Pipe stdout and stderr to the "RasterKick" output channel.
 - **Free-port allocation** for the VICE monitor makes parallel sessions possible. RetroDebugger uses one configured port.
 - On macOS, detect the `com.apple.quarantine` xattr on the app bundles and point the user to Doctor's fix-it text. Never run `xattr -d` silently.
 
 ### Ultimate client
+
 - Two transports:
   - **REST**:
     - Probe `GET /v1/version` and `/v1/info`; firmware ≥ 3.11 is required.

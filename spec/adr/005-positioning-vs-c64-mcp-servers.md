@@ -7,13 +7,13 @@
 
 Since late 2025, several C64 MCP servers have appeared:
 
-| Server | What it covers | License |
-|---|---|---|
-| **c64bridge** | VICE and Ultimate, ~20 tool groups, frame profiling, actively developed | GPL-2 |
-| **barryw/vice-mcp** | 62 tools inside a VICE 3.10 fork (likely the VICE build on this Mac) | GPL |
-| **RetroDebugger** MCP | the RD emulator's own tools | license unclear |
-| Regenerator 2000 | disassembly | n/a |
-| Ultimate64MCP | Ultimate hardware | n/a |
+| Server                | What it covers                                                          | License         |
+| --------------------- | ----------------------------------------------------------------------- | --------------- |
+| **c64bridge**         | VICE and Ultimate, ~20 tool groups, frame profiling, actively developed | GPL-2           |
+| **barryw/vice-mcp**   | 62 tools inside a VICE 3.10 fork (likely the VICE build on this Mac)    | GPL             |
+| **RetroDebugger** MCP | the RD emulator's own tools                                             | license unclear |
+| Regenerator 2000      | disassembly                                                             | n/a             |
+| Ultimate64MCP         | Ultimate hardware                                                       | n/a             |
 
 hayesmaker/c64-skills gives agents a headless KickAss test loop.
 

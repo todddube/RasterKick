@@ -8,16 +8,17 @@ The owner wants AI and agentic help for coding, building, running, debugging and
 
 ## Options
 
-| Option | Verdict |
-|---|---|
-| A. Embed one LLM provider with our own chat UI | ✘ locks users into one vendor; we'd rebuild what the agents already do well |
-| B. Only a Copilot chat participant | ✘ excludes Claude Code / OpenCode / Codex users |
+| Option                                                                                                                                                                                               | Verdict                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A. Embed one LLM provider with our own chat UI                                                                                                                                                       | ✘ locks users into one vendor; we'd rebuild what the agents already do well                        |
+| B. Only a Copilot chat participant                                                                                                                                                                   | ✘ excludes Claude Code / OpenCode / Codex users                                                    |
 | C. Expose RasterKick capabilities as tools (one MCP server + the same tools as VS Code LM tools), ship skills, route UI actions to the chosen agent, **plus our own `@rasterkick` chat participant** | ✘ (v0.1) chat participants are **deprecated** and unsupported in VS Code's default Copilot harness |
-| **D. As C, but MCP-first; LM tools only for editor-only capabilities; an Agent Plugin (skills + MCP) instead of a chat participant; no BYO-key chat of our own** | ✔ |
+| **D. As C, but MCP-first; LM tools only for editor-only capabilities; an Agent Plugin (skills + MCP) instead of a chat participant; no BYO-key chat of our own**                                     | ✔                                                                                                  |
 
 ## Decision
 
 **D.**
+
 - One tool implementation in `core/`. MCP is primary, registered via `registerMcpServerDefinitionProvider` (complete, noninteractive stdio definition, so it reaches Copilot-harness sessions) and via a shared workspace `.mcp.json` (Claude Code + Copilot). LM tools cover editor-only capabilities.
 - An Agent Plugin (Agent Plugins 1.0 + `.claude-plugin`) bundles skills + MCP config, so the AI layer also works outside VS Code.
 - Agent adapters handle config files and prompt hand-off.

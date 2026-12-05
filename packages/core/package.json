@@ -1,0 +1,13 @@
+{
+  "name": "@rasterkick/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "RasterKick core: toolchain, Kick Assembler outputs, emulator backends. No vscode dependency.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

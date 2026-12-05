@@ -4,12 +4,12 @@
 
 ## 1. Four ways in, one source of truth
 
-| Entry point | For | Feel |
-|---|---|---|
-| **Setup panel** (`RasterKick: Open Setup`, gear icon in the RasterKick sidebar) | full control | a single-page webview with cards, live ✔/✘ checks, browse buttons |
-| **Status bar** `🕹 VICE · NTSC · Claude Code` | everyday switching | click → quick pick: Backend ▸ / Video ▸ / Agent ▸ / Open Setup |
-| **Walkthrough** (VS Code "Get Started" page) | first run | 5 steps: Detect tools → Pick emulator → Pick agent → Build sample → Debug sample |
-| **Doctor** (`RasterKick: Doctor`) | troubleshooting | report + a **Fix** button per problem, each opening the right Setup card |
+| Entry point                                                                     | For                | Feel                                                                             |
+| ------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------- |
+| **Setup panel** (`RasterKick: Open Setup`, gear icon in the RasterKick sidebar) | full control       | a single-page webview with cards, live ✔/✘ checks, browse buttons                |
+| **Status bar** `🕹 VICE · NTSC · Claude Code`                                    | everyday switching | click → quick pick: Backend ▸ / Video ▸ / Agent ▸ / Open Setup                   |
+| **Walkthrough** (VS Code "Get Started" page)                                    | first run          | 5 steps: Detect tools → Pick emulator → Pick agent → Build sample → Debug sample |
+| **Doctor** (`RasterKick: Doctor`)                                               | troubleshooting    | report + a **Fix** button per problem, each opening the right Setup card         |
 
 Every one of these writes the normal `rasterkick.*` settings (or `rasterkick.json` for project facts), so changes made anywhere show up everywhere.
 
@@ -47,6 +47,7 @@ Every one of these writes the normal `rasterkick.*` settings (or `rasterkick.jso
 ```
 
 ### Behaviours
+
 - **Live validation** as you type or pick: does the file exist, is it executable, what version (runs `java -version`, `KickAss.jar` banner, `x64sc -version`/binmon `85`, RD `-version`). The result shows ✔ / ⚠ / ✘ with a one-line reason.
 - **Browse** opens a native file picker that understands macOS bundles: picking `Retro Debugger.app` or `VICE.app` resolves to the right inner executable or `bin/` wrapper automatically.
 - **Drag and drop** a `.jar`, an `.app` or an `.exe` onto a row to set it.
@@ -64,14 +65,14 @@ Every one of these writes the normal `rasterkick.*` settings (or `rasterkick.jso
 
 The owner's settings.json already holds config for 5 other extensions (research [01](../research/01-installed-toolchain-and-extensions.md)). **Import** reads the known keys and proposes a mapping in a preview table, and the user ticks what to take:
 
-| From | → RasterKick |
-|---|---|
-| `kickass-c64.kickAssJar` / `kickassembler.assembler.jar` / `kickass-studio.kickAssJar` / `vs64.kickInstallDir` | `kickass.jar` (per-OS, based on path style) |
-| `kickass-c64.javaBin` / `kickassembler.java.runtime` / `kickass-studio.javaBin` | `java.path` |
-| `kickass-c64.viceBin` / `kickassembler.emulator.runtime` / `kickass-studio.viceBin` | `vice.path` |
-| `kickassembler.emulator.options` | `vice.args` (with `${kickassembler:…}` variables translated) |
-| `kickass-c64.c64DebuggerBin` / `kickassembler.debugger.runtime` | `retrodebugger.path` |
-| `kickass-c64.kickAssAdditionalClassPath` | `kickass.classpath` |
+| From                                                                                                           | → RasterKick                                                 |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `kickass-c64.kickAssJar` / `kickassembler.assembler.jar` / `kickass-studio.kickAssJar` / `vs64.kickInstallDir` | `kickass.jar` (per-OS, based on path style)                  |
+| `kickass-c64.javaBin` / `kickassembler.java.runtime` / `kickass-studio.javaBin`                                | `java.path`                                                  |
+| `kickass-c64.viceBin` / `kickassembler.emulator.runtime` / `kickass-studio.viceBin`                            | `vice.path`                                                  |
+| `kickassembler.emulator.options`                                                                               | `vice.args` (with `${kickassembler:…}` variables translated) |
+| `kickass-c64.c64DebuggerBin` / `kickassembler.debugger.runtime`                                                | `retrodebugger.path`                                         |
+| `kickass-c64.kickAssAdditionalClassPath`                                                                       | `kickass.classpath`                                          |
 
 Windows-style paths (`C:\…`) go to the `windows` slot and macOS ones to `osx`. Afterwards it offers to **disable the conflicting extensions** for this workspace (not uninstall them).
 
@@ -83,6 +84,7 @@ Windows-style paths (`C:\…`) go to the `windows` slot and macOS ones to `osx`.
 - `rasterkick.json` has a published JSON schema, with completions and hovers in the editor.
 
 ## 5. Implementation notes
+
 - The webview is built with **`@vscode-elements/elements` 2.5.x** + `@vscode/codicons` (the Webview UI Toolkit is archived) and a small Lit app. It runs no remote code, with a strict CSP.
 - The webview talks to the extension through a typed message channel. All validation and detection lives in `core/toolchain` (shared with Doctor and the CLI).
 - Settings writes go through `workspace.getConfiguration().update(key, value, target)`, so they're undoable in the settings UI and synced normally.
