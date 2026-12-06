@@ -305,6 +305,10 @@ export class RetroDebuggerSession extends EventEmitter<BackendEvents> implements
     return this.pc();
   }
 
+  async cycles(): Promise<number> {
+    return Number((await this.client.call('c64/cpu/counters/read')).result?.cycle ?? 0);
+  }
+
   async readRegisters(): Promise<Registers> {
     const s = await this.status();
     return {

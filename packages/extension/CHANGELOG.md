@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Agent tools: run until, measure, type (M3)
+
+- `rk_run_until`: run until a label/address, a raster line, text on the screen or N frames, then stop: the agent can run the program and check the result itself.
+- `rk_measure`: CPU cycles between two labels with the NTSC/PAL frame share, measured on the running machine (RetroDebugger's cycle counter; VICE from the raster position, for spans under a frame).
+- `rk_type`: type into the KERNAL keyboard buffer.
+
 ### Post-build steps and the memory map (M3)
 
 - **Post-build steps** in `rasterkick.json` (`postBuild`) run after every successful build: exomizer, c1541, petcat or any program, no shell, with `${prg}`, `${name}`, `${outDir}`… **RasterKick: Add Post-Build Step…** has presets (pack with exomizer, make a .d64).

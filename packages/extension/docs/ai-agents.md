@@ -25,19 +25,22 @@ The server also offers reference documents (MCP resources): `rasterkick://hardwa
 
 **Debugger** (need the project open in VS Code; they act on the session you see):
 
-| Tool                 | What it does                                                                                                            | Changes something? |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `rk_debug_state`     | Running or stopped, why (breakpoint, step, CPU JAM), where (file:line, label), registers, call stack, disassembly at PC | no                 |
-| `rk_peek`            | Up to 256 bytes of memory at an address or label                                                                        | no                 |
-| `rk_screenshot`      | The C64 screen as an image (PNG), plus the text on it decoded from screen memory. Works while running                   | no                 |
-| `rk_vic_state`       | The VIC-II in plain words: mode, bank, addresses, colours, raster IRQ, sprites; plus the screen text                    | no                 |
-| `rk_disassemble`     | Instructions at an address or label, with labels and source lines                                                       | no                 |
-| `rk_breakpoint`      | Sets or removes a breakpoint at a label, file:line or raster line, with an optional condition. You see it in VS Code.   | yes                |
-| `rk_step`            | Step over / into / out                                                                                                  | yes                |
-| `rk_continue`        | Run to the next breakpoint                                                                                              | yes                |
-| `rk_pause`           | Pause the program                                                                                                       | yes                |
-| `rk_debug_start`     | Build and start debugging in VICE (like F5)                                                                             | yes                |
-| `rk_deploy_ultimate` | Build and send the program to your Ultimate (real hardware). **Always asks you**, whatever `ai.allowWrites` says        | yes                |
+| Tool                 | What it does                                                                                                                                       | Changes something? |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `rk_debug_state`     | Running or stopped, why (breakpoint, step, CPU JAM), where (file:line, label), registers, call stack, disassembly at PC                            | no                 |
+| `rk_peek`            | Up to 256 bytes of memory at an address or label                                                                                                   | no                 |
+| `rk_screenshot`      | The C64 screen as an image (PNG), plus the text on it decoded from screen memory. Works while running                                              | no                 |
+| `rk_vic_state`       | The VIC-II in plain words: mode, bank, addresses, colours, raster IRQ, sprites; plus the screen text                                               | no                 |
+| `rk_disassemble`     | Instructions at an address or label, with labels and source lines                                                                                  | no                 |
+| `rk_breakpoint`      | Sets or removes a breakpoint at a label, file:line or raster line, with an optional condition. You see it in VS Code.                              | yes                |
+| `rk_step`            | Step over / into / out                                                                                                                             | yes                |
+| `rk_continue`        | Run to the next breakpoint                                                                                                                         | yes                |
+| `rk_pause`           | Pause the program                                                                                                                                  | yes                |
+| `rk_run_until`       | Run until a label or address, a raster line, **text on the screen** ("GAME OVER"), or N frames; then stop and return the state                     | yes                |
+| `rk_measure`         | Cycles from one label to another, with the share of the NTSC/PAL frame (badlines included). VICE: spans under one frame; RetroDebugger: any length | yes                |
+| `rk_type`            | Type into the keyboard buffer (for programs that read keys through the KERNAL)                                                                     | yes                |
+| `rk_debug_start`     | Build and start debugging in VICE (like F5)                                                                                                        | yes                |
+| `rk_deploy_ultimate` | Build and send the program to your Ultimate (real hardware). **Always asks you**, whatever `ai.allowWrites` says                                   | yes                |
 
 Tools that change something follow `rasterkick.ai.allowWrites`:
 

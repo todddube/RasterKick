@@ -1021,12 +1021,115 @@ export class ViceDebugSession extends LoggingDebugSession {
         const vic = decodeVic(io, dd00, (a) => ram[a - bankBase] ?? 0);
         const screen = ram.subarray(vic.screenAddress - bankBase, vic.screenAddress - bankBase + 1000);
         response.body = { vic, text: screenText(screen, vic.lowercase), running: session.isRunning };
+      } else if (command === 'rasterkick/runUntil') {
+        response.body = await this.runUntil(
+          session,
+          (args ?? {}) as { address?: string; rasterLine?: number; timeoutMs?: number },
+        );
+      } else if (command === 'rasterkick/measure') {
+        response.body = await this.measure(session, (args ?? {}) as { from: string; to: string });
       } else {
         return super.customRequest(command, response, args);
       }
       this.sendResponse(response);
     } catch (e) {
       this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  /**
+   * Runs until an address/label or a raster line, with a temporary breakpoint (agents'
+   * rk_run_until). The stop is reported to VS Code like any other.
+   */
+  private async runUntil(
+    session: DebugBackend,
+    a: { address?: string; rasterLine?: number; timeoutMs?: number },
+  ): Promise<{ stopped: boolean; pc?: string; reason?: string }> {
+    // Off the raster line we may be stopped on first, before the new breakpoint exists.
+    if (!session.isRunning) await this.leaveRasterLine();
+    let id: number;
+    if (a.rasterLine !== undefined) {
+      if (session.setRasterBreakpoint) id = (await session.setRasterBreakpoint(a.rasterLine)).id;
+      else
+        id = (
+          await session.setCheckpoint(
+            { start: 0, end: 0xffff, op: CpOp.exec },
+            `RL == $${a.rasterLine.toString(16)}`,
+          )
+        ).id;
+    } else {
+      const address = a.address ? parseAddressExpression(a.address, this.labelAddress) : undefined;
+      if (address === undefined) throw new Error(`"${a.address ?? ''}" is not a label or an address`);
+      id = (await session.setCheckpoint({ start: address, op: CpOp.exec })).id;
+    }
+    try {
+      this.memory = undefined;
+      // Resume first, then wait: a stop with nobody waiting is kept for waitForStop, while
+      // waiting first could pick up an older stop.
+      if (!session.isRunning) await session.resume();
+      const s = await session.waitForStop(a.timeoutMs ?? 10_000).catch(() => undefined);
+      return s ? { stopped: true, pc: `$${hex4(s.pc)}`, reason: s.reason } : { stopped: false };
+    } finally {
+      await session.deleteCheckpoint(id).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Cycles from one label to another (agents' rk_measure). RetroDebugger counts cycles; for VICE
+   * the raster position gives them (exact for spans shorter than a frame, the IRQ case).
+   */
+  private async measure(
+    session: DebugBackend,
+    a: { from: string; to: string },
+  ): Promise<Record<string, unknown>> {
+    const from = parseAddressExpression(a.from, this.labelAddress);
+    const to = parseAddressExpression(a.to, this.labelAddress);
+    if (from === undefined || to === undefined) throw new Error('from and to must be labels or addresses');
+    const video = this.args?.video ?? 'ntsc';
+    const perLine = video === 'pal' ? 63 : 65;
+    const lines = video === 'pal' ? 312 : 263;
+    const position = async (): Promise<number> => {
+      const r = await session.readRegisters();
+      return (r.LIN ?? 0) * perLine + (r.CYC ?? 0);
+    };
+    const counter = async (): Promise<number | undefined> => (session.cycles ? session.cycles() : undefined);
+    const runTo = async (address: number): Promise<void> => {
+      const { id } = await session.setCheckpoint({ start: address, op: CpOp.exec });
+      try {
+        if (!session.isRunning) await session.resume();
+        await session.waitForStop(10_000);
+      } finally {
+        await session.deleteCheckpoint(id).catch(() => undefined);
+      }
+    };
+    this.driving = true;
+    try {
+      if (!session.isRunning) await this.leaveRasterLine();
+      await runTo(from);
+      const p0 = await position();
+      const c0 = await counter();
+      await session.stepInstruction(); // leave `from`, so a loop back to it is not mistaken for `to`
+      await runTo(to);
+      const p1 = await position();
+      const c1 = await counter();
+      const frame = perLine * lines;
+      const cycles = c0 !== undefined && c1 !== undefined ? c1 - c0 : (p1 - p0 + frame) % frame;
+      this.memory = undefined;
+      return {
+        from: a.from,
+        to: a.to,
+        cycles,
+        method: c0 !== undefined ? 'cycle counter' : 'raster position (valid below one frame)',
+        video,
+        frameCycles: frame,
+        percentOfFrame: Math.round((cycles / frame) * 1000) / 10,
+        rasterLines: Math.round((cycles / perLine) * 10) / 10,
+        note: 'Measured on the running machine: badlines and sprite DMA are included.',
+      };
+    } finally {
+      this.driving = false;
+      const pc = (await session.readRegisters()).PC ?? 0;
+      this.reportStop({ pc, reason: 'breakpoint' });
     }
   }
 

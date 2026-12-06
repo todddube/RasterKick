@@ -76,7 +76,7 @@ VICE 3.10 quirks found while building this (research/03 §1): acks and events ar
 
 ## M3: RetroDebugger live + C64 views + deploy (2–3 weeks)
 
-**Status (2026-12-06):** D10 raster breakpoints ✅, E1 screen view ✅, E2 VIC-II panel ✅, `rk_screenshot` / `rk_vic_state` ✅. F1 Send to Ultimate ✅ (REST, discovery, secret password, `rk_deploy_ultimate`; tested against a fake device, the owner's U2+ not yet: S6). FTP transport not built (REST covers upload + run). RetroDebugger live backend ✅ (S2 resolved; the same launch config debugs in either, raster $32 stops in both: exit criteria 1–2 met; 3 needs the owner's Ultimate). B5 post-build steps ✅, B6 memory map panel ✅. Next: the agent tools (run until, measure, input) and the Agent Plugin.
+**Status (2026-12-06):** D10 raster breakpoints ✅, E1 screen view ✅, E2 VIC-II panel ✅, `rk_screenshot` / `rk_vic_state` ✅. F1 Send to Ultimate ✅ (REST, discovery, secret password, `rk_deploy_ultimate`; tested against a fake device, the owner's U2+ not yet: S6). FTP transport not built (REST covers upload + run). RetroDebugger live backend ✅ (S2 resolved; the same launch config debugs in either, raster $32 stops in both: exit criteria 1–2 met; 3 needs the owner's Ultimate). B5 post-build steps ✅, B6 memory map panel ✅. Agent tools `rk_run_until` / `rk_measure` / `rk_type` ✅ (joystick input not yet). Next: the Agent Plugin (skills + MCP).
 
 - **RetroDebuggerBackend (live WS mode)** behind the same DAP. Raster breakpoints D10. Disassembly D8.
 - E1 screen view, E2 VIC-II panel. B5 post-build, B6 memory map.

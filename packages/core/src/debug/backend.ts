@@ -36,6 +36,8 @@ export interface DebugBackend extends EventEmitter<BackendEvents> {
   setCheckpoint(cp: CheckpointSpec, condition?: string): Promise<{ readonly id: number }>;
   deleteCheckpoint(id: number): Promise<void>;
   toggleCheckpoint(id: number, enabled: boolean): Promise<void>;
+  /** Total CPU cycles since power-on, when the emulator counts them (RetroDebugger). */
+  cycles?(): Promise<number>;
   /** Only when capabilities.rasterBreakpoints is 'native'. */
   setRasterBreakpoint?(line: number): Promise<{ readonly id: number }>;
 

@@ -533,6 +533,39 @@ debugTool(
   { ...fileArg },
   false,
 );
+debugTool(
+  'rk_run_until',
+  'Run until…',
+  'Let the program run until it reaches a label or address, a raster line, until some text appears on the ' +
+    'screen (screenText, checked 4× a second), or for a number of frames, then stop and return the state. ' +
+    'For "run it and check": e.g. screenText "GAME OVER". Asks the user first unless they allowed agent changes.',
+  {
+    label: z.string().optional(),
+    address: z.string().optional(),
+    rasterLine: z.number().int().min(0).max(311).optional(),
+    screenText: z.string().optional(),
+    frames: z.number().int().min(1).max(3000).optional(),
+    timeoutMs: z.number().int().min(100).max(60000).optional(),
+  },
+  false,
+);
+debugTool(
+  'rk_measure',
+  'Measure cycles',
+  'Run the program from one label to another and return the CPU cycles in between, with the share of an NTSC ' +
+    '(17095) or PAL (19656) frame and raster lines. Measured on the running machine, so badlines and sprite DMA ' +
+    'are included. VICE: spans under one frame (the IRQ case); RetroDebugger: any length. Asks first.',
+  { from: z.string(), to: z.string() },
+  false,
+);
+debugTool(
+  'rk_type',
+  'Type on the C64',
+  'Type text into the C64 keyboard buffer (\\n = RETURN), for programs that read the keyboard through the ' +
+    'KERNAL (GETIN, BASIC INPUT). Asks the user first unless they allowed agent changes.',
+  { text: z.string() },
+  false,
+);
 debugTool('rk_pause', 'Pause', 'Pause the running program and return the state.', {}, false);
 debugTool(
   'rk_vic_state',

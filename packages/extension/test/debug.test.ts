@@ -287,6 +287,25 @@ describe.skipIf(!live)('ViceDebugSession against a real VICE', () => {
     expect(body.text.join('\n')).toContain('READY.');
   });
 
+  it('runs until a label and a raster line, and measures cycles between labels', async () => {
+    await dap.request('setDataBreakpoints', { breakpoints: [] });
+    await dap.request('setBreakpoints', { source: { path: source }, breakpoints: [] });
+    const r = await dap.request<DebugProtocol.Response>('rasterkick/runUntil', { address: 'inner' });
+    expect(r.body).toMatchObject({ stopped: true, reason: 'breakpoint' });
+    await stopped();
+    expect((await top()).name).toBe('inner');
+    const raster = await dap.request<DebugProtocol.Response>('rasterkick/runUntil', { rasterLine: 100 });
+    expect(raster.body).toMatchObject({ stopped: true });
+    await stopped();
+    const m = await dap.request<DebugProtocol.Response>('rasterkick/measure', { from: 'outer', to: 'inner' });
+    const cycles = (m.body as { cycles: number }).cycles;
+    // lda #1 (2) + jsr inner (6) = 8, plus up to ~43 if a badline steals cycles in between
+    expect(cycles).toBeGreaterThanOrEqual(8);
+    expect(cycles).toBeLessThan(60);
+    expect(m.body).toMatchObject({ video: 'ntsc', frameCycles: 17095 });
+    await stopped();
+  }, 30_000);
+
   it('pauses a running program', async () => {
     await dap.request('setDataBreakpoints', { breakpoints: [] });
     await dap.request('continue', { threadId: 1 });
@@ -390,6 +409,18 @@ describe.skipIf(!rdLive)('RasterKick debug adapter against RetroDebugger', () =>
     }
     await dap.request('setFunctionBreakpoints', { breakpoints: [] });
   });
+
+  it('runs until a label and measures cycles with the cycle counter', async () => {
+    const r = await dap.request<DebugProtocol.Response>('rasterkick/runUntil', { address: 'inner' });
+    expect(r.body).toMatchObject({ stopped: true });
+    await stopped();
+    const m = await dap.request<DebugProtocol.Response>('rasterkick/measure', { from: 'outer', to: 'inner' });
+    expect(m.body).toMatchObject({ method: 'cycle counter' });
+    const cycles = (m.body as { cycles: number }).cycles;
+    expect(cycles).toBeGreaterThanOrEqual(8);
+    expect(cycles).toBeLessThan(60);
+    await stopped();
+  }, 30_000);
 
   it('grabs the screen (PNG) and the VIC-II, and says conditions need VICE', async () => {
     const screen = await dap.request<DebugProtocol.Response>('rasterkick/screen');

@@ -207,6 +207,12 @@ export class DebugTools {
         return this.continue(typeof p.waitMs === 'number' ? p.waitMs : 3000);
       case 'rk_pause':
         return this.pause();
+      case 'rk_run_until':
+        return this.runUntil(p);
+      case 'rk_measure':
+        return this.measure(String(p.from ?? ''), String(p.to ?? ''));
+      case 'rk_type':
+        return this.type(String(p.text ?? ''));
       case 'rk_screenshot':
         return this.screenshot(p.full === true);
       case 'rk_vic_state':
@@ -325,6 +331,98 @@ export class DebugTools {
       ref = trace.stackFrames[0]?.instructionPointerReference ?? '0x0';
     }
     return { lines: await this.disassembleAt(session, ref, 0, Math.min(64, count)) };
+  }
+
+  /**
+   * Runs until a label/address, a raster line, text on the screen, or a number of frames, then
+   * stops: the agent's "run it and check" loop.
+   */
+  private async runUntil(p: Record<string, unknown>): Promise<unknown> {
+    const session = this.session();
+    const timeoutMs = typeof p.timeoutMs === 'number' ? p.timeoutMs : 10_000;
+    const target =
+      typeof p.label === 'string' && p.label
+        ? `label ${p.label}`
+        : typeof p.address === 'string' && p.address
+          ? `address ${p.address}`
+          : typeof p.rasterLine === 'number'
+            ? `raster line ${p.rasterLine}`
+            : typeof p.screenText === 'string' && p.screenText
+              ? `"${p.screenText}" on the screen`
+              : typeof p.frames === 'number'
+                ? `${p.frames} frames`
+                : undefined;
+    if (!target) throw new Error('Pass one of: label, address, rasterLine, screenText, frames.');
+    await this.gate(`run the program until ${target}`);
+    if (p.label || p.address || typeof p.rasterLine === 'number') {
+      const r = (await session.customRequest('rasterkick/runUntil', {
+        address: p.label ?? p.address,
+        rasterLine: p.rasterLine,
+        timeoutMs,
+      })) as { stopped: boolean };
+      if (!r.stopped) return { reached: false, running: true, note: `Not reached within ${timeoutMs} ms.` };
+      await this.watcher.nextStop(session, 1_000);
+      return { reached: true, ...(await this.state(session)) };
+    }
+    if (this.watcher.state(session).stopped) await session.customRequest('continue', { threadId: 1 });
+    let reached = false;
+    if (typeof p.screenText === 'string') {
+      const want = p.screenText.toUpperCase();
+      const end = Date.now() + timeoutMs;
+      while (Date.now() < end) {
+        const v = (await session.customRequest('rasterkick/vic')) as { text: string[] };
+        if (v.text.join('\n').toUpperCase().includes(want)) {
+          reached = true;
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    } else {
+      // Frames: by time (NTSC ~60/s, PAL ~50/s); close enough to "let it run N frames".
+      await new Promise((r) => setTimeout(r, Math.min(timeoutMs, ((p.frames as number) / 50) * 1000)));
+      reached = true;
+    }
+    const stop = this.watcher.nextStop(session, 5_000);
+    await session.customRequest('pause', { threadId: 1 });
+    await stop;
+    return { reached, ...(await this.state(session)) };
+  }
+
+  private async measure(from: string, to: string): Promise<unknown> {
+    const session = this.session();
+    await this.gate(`run the program to measure the cycles from ${from} to ${to}`);
+    return session.customRequest('rasterkick/measure', { from, to });
+  }
+
+  /** Types into the KERNAL keyboard buffer ($0277, count at $C6), 10 keys at a time. */
+  private async type(text: string): Promise<unknown> {
+    const session = this.session();
+    if (!text) throw new Error('Nothing to type.');
+    await this.gate(`type "${text.length > 40 ? `${text.slice(0, 40)}…` : text}" on the C64`);
+    const petscii = [...text].map((c) => (c === '\n' ? 13 : c.toUpperCase().charCodeAt(0) & 0x7f));
+    for (let i = 0; i < petscii.length; i += 10) {
+      const chunk = petscii.slice(i, i + 10);
+      // Wait for the KERNAL to empty the buffer (only while the program runs).
+      for (let w = 0; w < 40; w++) {
+        const r = (await session.customRequest('readMemory', { memoryReference: '0xc6', count: 1 })) as {
+          data?: string;
+        };
+        if ((Buffer.from(r.data ?? '', 'base64')[0] ?? 0) === 0) break;
+        await new Promise((res) => setTimeout(res, 50));
+      }
+      await session.customRequest('writeMemory', {
+        memoryReference: '0x0277',
+        data: Buffer.from(chunk).toString('base64'),
+      });
+      await session.customRequest('writeMemory', {
+        memoryReference: '0xc6',
+        data: Buffer.from([chunk.length]).toString('base64'),
+      });
+    }
+    return {
+      typed: petscii.length,
+      note: 'Typed into the KERNAL keyboard buffer: programs that read keys with GETIN/CHRIN see them; programs that scan the keyboard matrix themselves do not.',
+    };
   }
 
   /** PNG (base64) of the screen as it looks now, plus the text on it. Works while running. */

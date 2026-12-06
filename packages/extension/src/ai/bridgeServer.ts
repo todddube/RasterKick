@@ -150,6 +150,9 @@ export class BridgeServer implements vscode.Disposable {
         case 'rk_step':
         case 'rk_continue':
         case 'rk_pause':
+        case 'rk_run_until':
+        case 'rk_measure':
+        case 'rk_type':
         case 'rk_screenshot':
         case 'rk_vic_state':
         case 'rk_debug_start':
