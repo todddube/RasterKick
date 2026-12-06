@@ -31,6 +31,12 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 
 Or follow the walkthrough: **Help → Welcome → Get started with RasterKick**.
 
+## Try it
+
+[`examples/`](https://github.com/todddube/RasterKick/tree/main/examples) has a raster-bar demo and a crash demo, with a guided tour: build, run, F12, F2, hovers, F5, ✨ Why did it crash?.
+
+![raster-demo running in VICE](https://raw.githubusercontent.com/todddube/RasterKick/main/examples/raster-demo/screenshot.png)
+
 ## Documentation
 
 The guides are included in the extension (**RasterKick: Open Documentation**) and on GitHub:

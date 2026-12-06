@@ -2,6 +2,14 @@
 
 ## 0.0.1 (unreleased)
 
+### Examples
+
+- `examples/raster-demo` (raster interrupt copper bars, a bouncing ball sprite built at assembly time, three files) and `examples/jam-demo` (a deliberate CPU JAM), with a guided tour in `examples/README.md`. A test keeps them assembling and fully resolved.
+
+### Fixes
+
+- A CPU JAM now stops the debugger as a crash (and offers ✨ Why did it crash?): with `-jamaction 2`, VICE 3.10 reports a JAM as an ordinary stop, so RasterKick checks for a KIL opcode at PC. Found by running the jam demo.
+
 ### Look
 
 - New icon and README banner: pixel art in the C64 palette (copper-gradient logo, raster bars), RasterKick's own pixel font. Regenerate with `python3 art/make_art.py`.

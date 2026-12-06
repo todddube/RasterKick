@@ -10,6 +10,7 @@
  *   step / step out: ack → 63 → 31 → 62
  */
 import { EventEmitter } from 'node:events';
+import { OPCODES } from '../c64/opcodes';
 import { ViceMonitor, type ConnectOptions } from './monitor';
 import {
   advanceBody,
@@ -154,17 +155,38 @@ export class ViceSession extends EventEmitter<ViceSessionEvents> {
         // A breakpoint or a jam that races our own pause is still the user's stop.
         const silent = this.silentStops > 0 && reason !== 'breakpoint' && reason !== 'jam';
         if (this.silentStops > 0) this.silentStops--;
-        const waiters = this.stopWaiters;
-        this.stopWaiters = [];
-        for (const w of waiters) w(info);
-        if (!silent) {
-          if (!waiters.length) this.unclaimedStop = info;
-          this.emit('stopped', info);
+        if (reason === 'unknown' && !silent) {
+          // With -jamaction 2 (monitor), VICE 3.10 reports a JAM as a plain stop (62), not 61:
+          // look at the opcode under PC before telling anyone.
+          void this.jamAt(pc).then((jam) => this.deliver(jam ? { pc, reason: 'jam' } : info, false));
+        } else {
+          this.deliver(info, silent);
         }
         break;
       }
       default:
         break;
+    }
+  }
+
+  private deliver(info: StopInfo, silent: boolean): void {
+    const waiters = this.stopWaiters;
+    this.stopWaiters = [];
+    for (const w of waiters) w(info);
+    if (!silent) {
+      if (!waiters.length) this.unclaimedStop = info;
+      this.emit('stopped', info);
+    }
+  }
+
+  /** Whether the instruction at `pc` is a KIL/JAM opcode (read without side effects). */
+  private async jamAt(pc: number): Promise<boolean> {
+    try {
+      const r = await this.monitor.request(Cmd.memoryGet, memoryGetBody(pc, pc), 2_000);
+      const op = parseMemory(r.frame.body)[0];
+      return op !== undefined && OPCODES[op]?.mnemonic === 'JAM';
+    } catch {
+      return false;
     }
   }
 

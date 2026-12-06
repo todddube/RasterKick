@@ -162,6 +162,12 @@ class FakeVice {
     return b;
   }
 
+  /** The machine enters the monitor by itself at `pc` (no checkpoint), as VICE does on a JAM. */
+  stopAt(pc: number): void {
+    this.pc = pc;
+    this.stop();
+  }
+
   /** The emulated program reaches `pc` while running. */
   hit(pc: number): void {
     const id = [...this.checkpoints].find(([, c]) => c.start === pc)?.[0];
@@ -337,6 +343,13 @@ describe('ViceSession (fake VICE)', () => {
     expect((await s.listCheckpoints()).map((c) => c.start)).toEqual([0x1000, 0x2000]);
     await expect(s.deleteCheckpoint(99)).rejects.toBeInstanceOf(ViceMonitorError);
     await expect(s.deleteCheckpoint(99)).rejects.toThrow(/object does not exist/);
+  });
+
+  it('reports an unexplained stop on a KIL opcode as a JAM (VICE 3.10 with -jamaction 2)', async () => {
+    const s = await start();
+    vice.memory[0x0826] = 0x02; // KIL
+    vice.stopAt(0x0826);
+    expect(await s.waitForStop(1_000)).toEqual({ pc: 0x0826, reason: 'jam' });
   });
 
   it('a stop that happens before anyone waits is still returned by waitForStop', async () => {

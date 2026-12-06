@@ -1,0 +1,6 @@
+{
+  "$schema": "../../packages/extension/schemas/rasterkick.schema.json",
+  "main": "main.asm",
+  "outDir": "bin",
+  "video": "ntsc"
+}

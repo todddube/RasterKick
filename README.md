@@ -6,6 +6,8 @@
 
 > Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2 done:** the VICE debugger (F5), the language server, and AI tools for symbols, memory map, hardware and the live debugger. Next: M3 (RetroDebugger live, C64 views, Ultimate deploy). By RetroDubTRVA.
 >
+> **Try it:** [`examples/`](examples/) has a raster-bar demo and a crash demo with a guided tour of every feature.
+>
 > **Using it?** Start with the [user guide](packages/extension/docs/getting-started.md): [settings](packages/extension/docs/settings.md), [editing](packages/extension/docs/editing.md), [running](packages/extension/docs/running.md), [debugging](packages/extension/docs/debugging.md), [AI agents](packages/extension/docs/ai-agents.md), [troubleshooting](packages/extension/docs/troubleshooting.md).
 
 ## Why

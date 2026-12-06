@@ -12,3 +12,6 @@ coverage/
 
 # build output of test fixtures
 packages/extension/test/fixtures/**/bin/
+
+# Build output of the examples
+examples/**/bin/
