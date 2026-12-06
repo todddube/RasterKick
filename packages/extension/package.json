@@ -331,7 +331,7 @@
           ],
           "default": "vice",
           "order": 22,
-          "markdownDescription": "Debugger backend for **Debug** (F5). VICE works now; RetroDebugger arrives in M3 (until then F5 uses VICE). See [Debugging](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/debugging.md)."
+          "markdownDescription": "Emulator for **Debug** (F5): VICE, or RetroDebugger (its window opens; RasterKick drives it through its WebSocket server, without changing its settings). A launch configuration’s `backend` and `debug.backend` in `rasterkick.json` take precedence. See [Debugging](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/debugging.md)."
         },
         "rasterkick.vice.path": {
           "type": [
@@ -726,6 +726,12 @@
           "default": true,
           "order": 61,
           "markdownDescription": "Run the program after sending it (off: only load it, then type `RUN` yourself)."
+        },
+        "rasterkick.retrodebugger.headless": {
+          "type": "boolean",
+          "default": false,
+          "order": 59,
+          "markdownDescription": "Debug in RetroDebugger without its window (the C64 view in VS Code still shows the screen)."
         }
       }
     },
@@ -916,7 +922,7 @@
     "debuggers": [
       {
         "type": "rasterkick",
-        "label": "RasterKick: VICE (Kick Assembler)",
+        "label": "RasterKick: VICE / RetroDebugger (Kick Assembler)",
         "languages": [
           "kickass"
         ],
@@ -969,6 +975,14 @@
                   "type": "string"
                 },
                 "description": "Extra VICE command-line arguments (after rasterkick.vice.args)."
+              },
+              "backend": {
+                "type": "string",
+                "enum": [
+                  "vice",
+                  "retrodebugger"
+                ],
+                "description": "Debug in VICE (binary monitor) or RetroDebugger (its WebSocket server). Default: rasterkick.json, then rasterkick.debug.backend."
               }
             }
           }
@@ -1002,6 +1016,17 @@
               "build": false,
               "program": "^\"\\${workspaceFolder}/bin/main.prg\"",
               "debugInfo": "^\"\\${workspaceFolder}/bin/main.dbg\""
+            }
+          },
+          {
+            "label": "RasterKick: Debug in RetroDebugger",
+            "description": "Build and debug in RetroDebugger",
+            "body": {
+              "type": "rasterkick",
+              "request": "launch",
+              "name": "Debug in RetroDebugger",
+              "backend": "retrodebugger",
+              "stopOnEntry": false
             }
           }
         ]

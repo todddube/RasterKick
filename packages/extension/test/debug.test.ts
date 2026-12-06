@@ -3,8 +3,9 @@
  * The live part opens a VICE window, so it is opt-in: RK_RUN_EMULATORS=1.
  */
 import type { DebugProtocol } from '@vscode/debugprotocol';
-import { copyFileSync, mkdtempSync, realpathSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, cpSync, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -294,3 +295,124 @@ describe.skipIf(!live)('ViceDebugSession against a real VICE', () => {
     expect((await stopped()).body.reason).toBe('pause');
   });
 });
+
+// ── The same adapter against RetroDebugger (M3 exit: same launch config, raster $32 in both) ──
+
+const RD = findCandidates('retrodebugger', ctx)[0]?.path;
+const rdLive = live && !!RD && process.platform === 'darwin';
+const RD_STATE = join(homedir(), 'Library', 'RetroDebugger');
+
+describe.skipIf(!rdLive)('RasterKick debug adapter against RetroDebugger', () => {
+  let dap: DapClient;
+  let source: string;
+  let backup: string | undefined;
+  const top = async (): Promise<DebugProtocol.StackFrame> =>
+    (await dap.request<DebugProtocol.StackTraceResponse>('stackTrace', { threadId: 1 })).body.stackFrames[0]!;
+  const stopped = (): Promise<DebugProtocol.StoppedEvent> => dap.event<DebugProtocol.StoppedEvent>('stopped');
+
+  beforeAll(async () => {
+    // RetroDebugger saves its state on exit and ignores $HOME: keep a copy to put back.
+    if (existsSync(RD_STATE)) {
+      backup = mkdtempSync(join(tmpdir(), 'rk-rd-state-'));
+      cpSync(RD_STATE, backup, { recursive: true });
+    }
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'rk-dap-rd-')));
+    source = join(dir, 'main.asm');
+    copyFileSync(join(here, '../../core/test/fixtures/debug/stepper.asm'), source);
+    const build = await runBuild({
+      java: JAVA!,
+      kickassJar: JAR!,
+      projectDir: dir,
+      main: 'main.asm',
+      outDir: 'bin',
+      debugArtifacts: true,
+    });
+    dap = new DapClient(new ViceDebugSession());
+    await dap.request('initialize', {
+      adapterID: 'rasterkick',
+      pathFormat: 'path',
+      linesStartAt1: true,
+      columnsStartAt1: true,
+    });
+    const launched = dap.request<DebugProtocol.LaunchResponse>('launch', {
+      backend: 'retrodebugger',
+      retrodebugger: RD,
+      retrodebuggerHeadless: true,
+      program: build.prg,
+      debugInfo: build.dbg,
+      x64sc: '',
+      video: 'ntsc',
+      cwd: dir,
+    });
+    await dap.event('initialized');
+    await dap.request('setBreakpoints', { source: { path: source }, breakpoints: [{ line: 10 }] });
+    await dap.request('configurationDone');
+    const r = await launched;
+    expect(r.success, r.message).toBe(true);
+  }, 90_000);
+
+  afterAll(async () => {
+    const ended = dap.event('terminated', 15_000).catch(() => undefined);
+    await dap?.request('terminate');
+    await ended;
+    await dap?.request('disconnect', { terminateDebuggee: true });
+    for (let i = 0; i < 50 && pgrepRd(); i++) await new Promise((r) => setTimeout(r, 200));
+    if (backup) {
+      rmSync(RD_STATE, { recursive: true, force: true });
+      cpSync(backup, RD_STATE, { recursive: true });
+    }
+  }, 30_000);
+
+  it('stops at the source breakpoint', async () => {
+    expect((await stopped()).body.reason).toBe('breakpoint');
+    expect(await top()).toMatchObject({ name: 'outer', line: LINE.outerLda });
+  }, 30_000);
+
+  it('steps over a line, over a JSR, and out (emulated)', async () => {
+    await dap.request('next', { threadId: 1 });
+    await stopped();
+    expect((await top()).line).toBe(LINE.outerJsr);
+    await dap.request('next', { threadId: 1 });
+    await stopped();
+    expect((await top()).line).toBe(LINE.outerSta);
+    await dap.request('stepOut', { threadId: 1 });
+    await stopped();
+    expect((await top()).line).toBe(LINE.inxAfterCall);
+  });
+
+  it('stops at raster line $32 (native) frame after frame', async () => {
+    await dap.request('setBreakpoints', { source: { path: source }, breakpoints: [] });
+    await dap.request('setFunctionBreakpoints', { breakpoints: [{ name: 'raster $32' }] });
+    for (let i = 0; i < 2; i++) {
+      await dap.request('continue', { threadId: 1 });
+      const e = await stopped();
+      expect(e.body).toMatchObject({ reason: 'function breakpoint', description: 'Raster line $32 (50)' });
+    }
+    await dap.request('setFunctionBreakpoints', { breakpoints: [] });
+  });
+
+  it('grabs the screen (PNG) and the VIC-II, and says conditions need VICE', async () => {
+    const screen = await dap.request<DebugProtocol.Response>('rasterkick/screen');
+    expect(
+      Buffer.from((screen.body as { png: string }).png, 'base64')
+        .subarray(1, 4)
+        .toString(),
+    ).toBe('PNG');
+    const vic = await dap.request<DebugProtocol.Response>('rasterkick/vic');
+    expect((vic.body as { vic: { screenAddress: number } }).vic.screenAddress).toBe(0x0400);
+    const bp = await dap.request<DebugProtocol.SetBreakpointsResponse>('setBreakpoints', {
+      source: { path: source },
+      breakpoints: [{ line: 11, condition: 'A == 1' }],
+    });
+    expect(bp.body.breakpoints[0]).toMatchObject({ verified: false });
+    expect(bp.body.breakpoints[0]?.message).toMatch(/conditions/);
+  });
+});
+
+function pgrepRd(): boolean {
+  try {
+    return execFileSync('pgrep', ['-f', 'Retro Debugger --mcp'], { encoding: 'utf8' }).trim().length > 0;
+  } catch {
+    return false;
+  }
+}

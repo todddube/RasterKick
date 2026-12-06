@@ -99,6 +99,8 @@ interface DebugBackend {
 
 ### RetroDebuggerBackend
 
+> **Shipped in M3** as `core/src/retrodebugger/session.ts` behind `core/src/debug/backend.ts` (`DebugBackend`, implemented by `ViceSession` too). Differences from the plan below: the WS server is turned on per run with `--mcp-server` / `--mcp-headless`, so no settings edit or consent dialog is needed; `load` is not used (it clears breakpoints and runs at once): the program is injected and started with `RUN` through the keyboard buffer.
+
 - **Launch:** `"Retro Debugger" [-pass] -c64|-c64u -wait <ms> -prg <abs> -debuginfo <abs.dbg> -symbols <abs.vs> -breakpoints <generated.brk> [--layouts-file <abs>] [-unpause] [-autojmp|-alwaysjmp|-jmp addr] [passthrough VICE args e.g. -ntsc]`.
 - **Connect:** `ws://<host>:<port>/stream`, then:
   1. `server/hello` and `server/capabilities`.

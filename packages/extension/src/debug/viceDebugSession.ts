@@ -34,6 +34,9 @@ import {
   SourceMap,
   viceArgs,
   ViceSession,
+  RetroDebuggerSession,
+  isPngFrame,
+  type DebugBackend,
   type DbgLabel,
   type DbgRange,
   type LaunchedProcess,
@@ -42,6 +45,12 @@ import {
 } from '@rasterkick/core';
 
 export interface RasterKickLaunchArgs extends DebugProtocol.LaunchRequestArguments {
+  /** Which emulator to debug in. Default: VICE. */
+  backend?: 'vice' | 'retrodebugger';
+  /** RetroDebugger executable (backend "retrodebugger"). */
+  retrodebugger?: string;
+  /** RetroDebugger without its window (it still runs the program). */
+  retrodebuggerHeadless?: boolean;
   /** Built program (.prg), absolute. */
   program: string;
   /** KickAss -debugdump output (.dbg): the source map. */
@@ -128,7 +137,9 @@ function normPath(p: string): string {
 
 export class ViceDebugSession extends LoggingDebugSession {
   private vice: LaunchedProcess | undefined;
-  private session: ViceSession | undefined;
+  private session: DebugBackend | undefined;
+  /** False when we attached to a RetroDebugger that was already running: leave it running. */
+  private ownsEmulator = true;
   private map: SourceMap | undefined;
   private args: RasterKickLaunchArgs | undefined;
   /** Source map paths by normalised path (VS Code and the .dbg can differ in case on macOS). */
@@ -199,29 +210,10 @@ export class ViceDebugSession extends LoggingDebugSession {
       if (args.debugInfo) this.loadDebugInfo(args.debugInfo);
       else this.log('No .dbg file: breakpoints in source and source stepping are unavailable.\n');
 
-      const port = args.port ?? (await freePort());
-      const viceArgv = viceArgs({
-        x64sc: args.x64sc,
-        prg: '', // autostarted over the monitor once breakpoints are in
-        video: args.video,
-        autostartMode: 'inject',
-        warpOnLoad: args.warpOnLoad ?? true,
-        jamAction: 2, // enter the monitor: reported as an exception stop
-        logFile: `${args.program}-vice.log`,
-        binaryMonitorPort: port,
-        extraArgs: args.viceArgs ?? [],
-      });
-      this.log(`VICE: ${[args.x64sc, ...viceArgv].join(' ')}\n`);
-      this.vice = launch(args.x64sc, viceArgv, { cwd: args.cwd });
-      void this.vice.exited.then(() => this.end('VICE exited.'));
-
-      this.session = await ViceSession.connect({
-        port,
-        timeoutMs: 20_000,
-        trace: args.trace ? (l) => this.log(`${l}\n`) : undefined,
-      });
-      this.session.on('stopped', (s) => this.onStopped(s));
-      this.session.on('closed', () => this.end('VICE closed the monitor connection.'));
+      if (args.backend === 'retrodebugger') await this.startRetroDebugger(args);
+      else await this.startVice(args);
+      this.session!.on('stopped', (s) => this.onStopped(s));
+      this.session!.on('closed', () => this.end('The emulator closed the connection.'));
 
       // Breakpoints now, before the program can run into them.
       this.sendEvent(new InitializedEvent());
@@ -230,12 +222,61 @@ export class ViceDebugSession extends LoggingDebugSession {
       if (args.useDirectives !== false) await this.setDirectiveBreakpoints();
       await this.prepareEntry(args);
 
-      await this.session.autostart(args.program);
+      await this.session!.autostart(args.program);
       this.sendResponse(response);
     } catch (e) {
       this.sendErrorResponse(response, 1, `RasterKick: could not start debugging: ${(e as Error).message}`);
       this.vice?.kill();
     }
+  }
+
+  private async startVice(args: RasterKickLaunchArgs): Promise<void> {
+    const port = args.port ?? (await freePort());
+    const viceArgv = viceArgs({
+      x64sc: args.x64sc,
+      prg: '', // autostarted over the monitor once breakpoints are in
+      video: args.video,
+      autostartMode: 'inject',
+      warpOnLoad: args.warpOnLoad ?? true,
+      jamAction: 2, // enter the monitor: reported as an exception stop
+      logFile: `${args.program}-vice.log`,
+      binaryMonitorPort: port,
+      extraArgs: args.viceArgs ?? [],
+    });
+    this.log(`VICE: ${[args.x64sc, ...viceArgv].join(' ')}\n`);
+    this.vice = launch(args.x64sc, viceArgv, { cwd: args.cwd });
+    void this.vice.exited.then(() => this.end('VICE exited.'));
+    this.session = await ViceSession.connect({
+      port,
+      timeoutMs: 20_000,
+      trace: args.trace ? (l) => this.log(`${l}\n`) : undefined,
+    });
+  }
+
+  /**
+   * RetroDebugger with its WebSocket server: attach when one is already running, otherwise start
+   * it with --mcp-server (window) or --mcp-headless, which turn the server on without changing
+   * RetroDebugger's settings.
+   */
+  private async startRetroDebugger(args: RasterKickLaunchArgs): Promise<void> {
+    try {
+      this.session = await RetroDebuggerSession.connect({ timeoutMs: 400 });
+      this.ownsEmulator = false;
+      this.log('Attached to the RetroDebugger that is already running (it stays open when you stop).\n');
+      return;
+    } catch {
+      // none running: start one
+    }
+    if (!args.retrodebugger) throw new Error('RetroDebugger was not found: run RasterKick: Doctor.');
+    const argv = [
+      args.retrodebuggerHeadless ? '--mcp-headless' : '--mcp-server',
+      '-c64',
+      ...(args.debugInfo ? ['-debuginfo', args.debugInfo] : []),
+    ];
+    this.log(`RetroDebugger: ${[args.retrodebugger, ...argv].join(' ')}\n`);
+    this.vice = launch(args.retrodebugger, argv, { cwd: args.cwd });
+    void this.vice.exited.then(() => this.end('RetroDebugger exited.'));
+    this.session = await RetroDebuggerSession.connect({ timeoutMs: 30_000 });
   }
 
   protected override configurationDoneRequest(response: DebugProtocol.ConfigurationDoneResponse): void {
@@ -260,7 +301,7 @@ export class ViceDebugSession extends LoggingDebugSession {
 
   private async stopVice(kill: boolean): Promise<void> {
     this.terminated = true;
-    if (kill) {
+    if (kill && this.ownsEmulator) {
       await this.session?.quit().catch(() => undefined);
       this.vice?.kill();
     } else {
@@ -424,10 +465,21 @@ export class ViceDebugSession extends LoggingDebugSession {
     for (const bp of args.breakpoints) {
       const raster = parseRasterBreakpoint(bp.name);
       if (!session) {
-        out.push({ verified: false, message: 'Not connected to VICE.' });
+        out.push({ verified: false, message: 'Not connected to the emulator.' });
         continue;
       }
       try {
+        if (
+          raster !== undefined &&
+          session.capabilities.rasterBreakpoints === 'native' &&
+          session.setRasterBreakpoint
+        ) {
+          if (bp.condition) throw new Error('raster breakpoints in RetroDebugger cannot have conditions');
+          const cp = await session.setRasterBreakpoint(raster);
+          this.functionCheckpoints.set(cp.id, raster);
+          out.push({ verified: true, message: `Raster line $${raster.toString(16)} (${raster})` });
+          continue;
+        }
         if (raster !== undefined) {
           // Any instruction while the beam is on that line. No cost to emulation speed (spike S3).
           const extra = bp.condition ? ` && (${bp.condition})` : '';
@@ -657,10 +709,10 @@ export class ViceDebugSession extends LoggingDebugSession {
   /** Runs a step-like operation; its stop (not the session event) is what VS Code sees. */
   private async drive(
     response: DebugProtocol.Response,
-    op: (session: ViceSession) => Promise<StopInfo>,
+    op: (session: DebugBackend) => Promise<StopInfo>,
   ): Promise<void> {
     const session = this.session;
-    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to the emulator.');
     this.driving = true;
     this.sendResponse(response);
     try {
@@ -675,7 +727,7 @@ export class ViceDebugSession extends LoggingDebugSession {
   }
 
   /** Repeats `step` until the source line changes (a macro or pseudo-command is one line). */
-  private async lineStep(session: ViceSession, step: () => Promise<StopInfo>): Promise<StopInfo> {
+  private async lineStep(session: DebugBackend, step: () => Promise<StopInfo>): Promise<StopInfo> {
     const pc0 = (await session.readRegisters()).PC ?? 0;
     const from = this.rangeAt(pc0);
     let stop = await step();
@@ -703,7 +755,8 @@ export class ViceDebugSession extends LoggingDebugSession {
     const line = this.stoppedOnRaster;
     const session = this.session;
     this.stoppedOnRaster = undefined;
-    if (line === undefined || !session) return;
+    // Native raster breakpoints (RetroDebugger) fire once per frame already.
+    if (line === undefined || !session || session.capabilities.rasterBreakpoints === 'native') return;
     // Our raster checkpoints for this line would fire on every step: switch them off meanwhile.
     const ids = [...this.functionCheckpoints].filter(([, l]) => l === line).map(([id]) => id);
     this.driving = true;
@@ -760,7 +813,7 @@ export class ViceDebugSession extends LoggingDebugSession {
 
   protected override async stackTraceRequest(response: DebugProtocol.StackTraceResponse): Promise<void> {
     const session = this.session;
-    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to the emulator.');
     try {
       const regs = await session.readRegisters();
       const m = await this.mem();
@@ -803,7 +856,7 @@ export class ViceDebugSession extends LoggingDebugSession {
     args: DebugProtocol.VariablesArguments,
   ): Promise<void> {
     const session = this.session;
-    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to the emulator.');
     try {
       const variables: DebugProtocol.Variable[] = [];
       if (args.variablesReference === REGISTERS) {
@@ -894,7 +947,7 @@ export class ViceDebugSession extends LoggingDebugSession {
   ): Promise<void> {
     const session = this.session;
     const expr = args.expression.trim();
-    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to the emulator.');
     try {
       const regs = await session.readRegisters();
       const reg = Object.keys(regs).find((k) => k.toLowerCase() === expr.toLowerCase());
@@ -935,10 +988,20 @@ export class ViceDebugSession extends LoggingDebugSession {
     args: unknown,
   ): Promise<void> {
     const session = this.session;
-    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to the emulator.');
     try {
       if (command === 'rasterkick/screen') {
         const f = await session.display();
+        if (isPngFrame(f)) {
+          response.body = {
+            png: f.png.toString('base64'),
+            width: f.width,
+            height: f.height,
+            running: session.isRunning,
+          };
+          this.sendResponse(response);
+          return;
+        }
         response.body = {
           width: f.width,
           height: f.height,

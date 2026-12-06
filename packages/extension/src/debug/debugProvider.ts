@@ -20,6 +20,7 @@ interface UserLaunchConfig extends vscode.DebugConfiguration {
   entry?: string;
   video?: 'ntsc' | 'pal';
   viceArgs?: string[];
+  backend?: 'vice' | 'retrodebugger';
 }
 
 /**
@@ -40,6 +41,13 @@ export class RasterKickDebugConfigurationProvider implements vscode.DebugConfigu
         name: 'Debug in VICE',
         stopOnEntry: false,
       },
+      {
+        type: DEBUG_TYPE,
+        request: 'launch',
+        name: 'Debug in RetroDebugger',
+        backend: 'retrodebugger',
+        stopOnEntry: false,
+      },
     ];
   }
 
@@ -57,23 +65,24 @@ export class RasterKickDebugConfigurationProvider implements vscode.DebugConfigu
       void vscode.window.showErrorMessage('RasterKick: attaching to a running VICE is not supported yet.');
       return undefined;
     }
-    if (settings().get<string>('debug.backend') === 'retrodebugger') {
-      void vscode.window.showInformationMessage(
-        'RasterKick: debugging in RetroDebugger arrives in M3; this session uses VICE.',
-      );
-    }
+    const main = config.main ? vscode.Uri.file(config.main) : activeSourceFile();
+    const project = resolveProject(main);
+    // launch.json, then rasterkick.json, then the setting.
+    const backend =
+      config.backend ??
+      project?.config?.debug?.backend ??
+      (settings().get<string>('debug.backend') === 'retrodebugger' ? 'retrodebugger' : 'vice');
 
-    let x64sc: string;
+    let x64sc = '';
+    let retrodebugger: string | undefined;
     try {
-      x64sc = this.toolchain.require('x64sc');
+      if (backend === 'retrodebugger') retrodebugger = this.toolchain.require('retrodebugger');
+      else x64sc = this.toolchain.require('x64sc');
     } catch (e) {
       if (e instanceof MissingToolError) void reportMissingTool(e);
       else throw e;
       return undefined;
     }
-
-    const main = config.main ? vscode.Uri.file(config.main) : activeSourceFile();
-    const project = resolveProject(main);
     let program = config.program;
     let debugInfo = config.debugInfo;
 
@@ -115,7 +124,10 @@ export class RasterKickDebugConfigurationProvider implements vscode.DebugConfigu
       name: config.name,
       program,
       debugInfo,
+      backend,
       x64sc,
+      ...(retrodebugger ? { retrodebugger } : {}),
+      retrodebuggerHeadless: settings().get<boolean>('retrodebugger.headless', false),
       video: config.video ?? projectVideo(project),
       cwd: project?.dir,
       warpOnLoad: settings().get<boolean>('vice.warpOnLoad', true),

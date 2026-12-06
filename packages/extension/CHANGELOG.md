@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Debugging in RetroDebugger (M3)
+
+- **F5 debugs in RetroDebugger** with `rasterkick.debug.backend: "retrodebugger"` (or `backend` in launch.json / `rasterkick.json`): breakpoints, stepping, native raster breakpoints, registers, memory, the C64 view, the agent debugger tools. Same launch configuration as VICE.
+- RasterKick starts RetroDebugger with its WebSocket server on for that run, without changing its settings, or attaches to one that is already running. `rasterkick.retrodebugger.headless`.
+- RetroDebugger has no breakpoint conditions and can only change PC; Step Out is emulated.
+
 ### Send to Ultimate (M3)
 
 - **RasterKick: Send to Ultimate** builds and sends the program to an Ultimate II+ / Ultimate 64 (REST API, firmware 3.11+), which runs it. **Ultimate** is also a run target (Ctrl+F5).

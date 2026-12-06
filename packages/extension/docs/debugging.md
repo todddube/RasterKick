@@ -1,4 +1,4 @@
-# Debugging in VICE
+# Debugging (VICE or RetroDebugger)
 
 Press **F5** in a Kick Assembler file. RasterKick builds the project, starts VICE with its binary monitor, sets your breakpoints, then loads and runs the program. You need no `launch.json` for this.
 
@@ -51,6 +51,15 @@ While debugging, **Run and Debug** shows a **C64** view: the emulator's screen, 
 
 A **CPU JAM** (the 6510 hit a KIL opcode, often after jumping into data) stops the debugger as an exception, at the address where it happened, and offers **✨ Why did it crash?**, which hands the stop to your AI agent. **✨ Explain Current State** in the debug toolbar does the same for any stop. Agents can also read and drive the session themselves: see [AI agents](ai-agents.md).
 
+## RetroDebugger
+
+The same debugger works in RetroDebugger: set `rasterkick.debug.backend` to `retrodebugger` (or `"debug": { "backend": "retrodebugger" }` in `rasterkick.json`, or `"backend": "retrodebugger"` in a launch configuration) and press **F5**. RetroDebugger's own window opens next to VS Code with its views (memory, VIC-II, sprites, source from the `.dbg`), while VS Code steps and stops at your breakpoints. `rasterkick.retrodebugger.headless` runs it without its window.
+
+- RasterKick starts RetroDebugger with its WebSocket server switched on for that run (`--mcp-server`). **Your RetroDebugger settings are not changed.** If a RetroDebugger with its WebSocket server on is already running, RasterKick uses that one and leaves it open when you stop.
+- Raster breakpoints (`raster $32`) are RetroDebugger's own.
+- Differences from VICE: breakpoints can't have conditions; of the registers only PC can be changed; **Step Out** is done by RasterKick (a breakpoint after the `jsr` that called the routine).
+- RetroDebugger's WebSocket server listens on port 3563 **on all network interfaces**, not only this computer, while it runs. Use it on networks you trust.
+
 ## launch.json
 
 You only need one for non-default options. **Run → Add Configuration… → RasterKick** adds:
@@ -81,6 +90,5 @@ Source-level debugging needs the `.dbg` file, which RasterKick builds by default
 
 ## Not yet
 
-- Debugging in RetroDebugger (M3). F5 uses VICE even when `rasterkick.debug.backend` is `retrodebugger`.
 - Attaching to a VICE you started yourself.
 - Stepping through 1541 drive code (`.segment … dest="DISKDRIVE"`).

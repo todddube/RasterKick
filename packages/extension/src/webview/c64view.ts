@@ -4,6 +4,8 @@ declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
 const vscode = acquireVsCodeApi();
 
 interface Frame {
+  /** RetroDebugger: a PNG instead of indexed pixels. */
+  png?: string;
   width: number;
   height: number;
   pixels: string;
@@ -70,7 +72,7 @@ const SWATCH: Record<string, string> = {
 const app = document.getElementById('app')!;
 let full = false;
 let live = false;
-let last: { screen: Frame; crop: Crop; vic: Vic } | undefined;
+let last: { screen: Frame; crop?: Crop; vic: Vic } | undefined;
 
 const hex = (n: number): string => `$${n.toString(16).toUpperCase().padStart(4, '0')}`;
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -93,9 +95,20 @@ function shell(status: string): void {
 function draw(): void {
   if (!last) return;
   const { screen, vic } = last;
-  const crop = full ? { x: 0, y: 0, width: screen.width, height: screen.height } : last.crop;
   const canvas = document.getElementById('screen') as HTMLCanvasElement | null;
   if (!canvas) return;
+  if (screen.png) {
+    const image = new Image();
+    image.onload = () => {
+      canvas.width = image.width;
+      canvas.height = image.height;
+      canvas.getContext('2d')!.drawImage(image, 0, 0);
+    };
+    image.src = `data:image/png;base64,${screen.png}`;
+    renderVic(vic);
+    return;
+  }
+  const crop = full ? { x: 0, y: 0, width: screen.width, height: screen.height } : last.crop!;
   canvas.width = crop.width;
   canvas.height = crop.height;
   const ctx = canvas.getContext('2d')!;
@@ -112,6 +125,10 @@ function draw(): void {
     }
   }
   ctx.putImageData(img, 0, 0);
+  renderVic(vic);
+}
+
+function renderVic(vic: Vic): void {
   const sprites = vic.sprites.filter((s) => s.enabled);
   document.getElementById('vic')!.innerHTML = `
     <h3>VIC-II</h3>
@@ -158,8 +175,8 @@ app.addEventListener('change', (e) => {
 
 window.addEventListener('message', (ev: MessageEvent) => {
   const m = ev.data as { type: string; screen?: Frame; crop?: Crop; vic?: Vic; message?: string };
-  if (m.type === 'frame' && m.screen && m.crop && m.vic) {
-    last = { screen: m.screen, crop: m.crop, vic: m.vic };
+  if (m.type === 'frame' && m.screen && m.vic) {
+    last = { screen: m.screen, ...(m.crop ? { crop: m.crop } : {}), vic: m.vic };
     shell(m.screen.running ? 'running (captured)' : 'stopped');
     draw();
   } else if (m.type === 'running') {

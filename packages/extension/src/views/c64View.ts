@@ -4,7 +4,21 @@ import { writeFile } from 'node:fs/promises';
 import { encodePng, indexedToRgb } from '@rasterkick/core';
 import type { DebugWatcher } from '../ai/debugTools';
 
-/** What the debug adapter's `rasterkick/screen` request returns. */
+/** RetroDebugger renders the screen itself: a PNG. */
+export interface PngScreen {
+  png: string;
+  width: number;
+  height: number;
+  running: boolean;
+}
+
+/** What the debug adapter's `rasterkick/screen` request returns (VICE: indexed pixels). */
+export type AnyScreen = ScreenFrame | PngScreen;
+
+export function isPngScreen(f: AnyScreen): f is PngScreen {
+  return 'png' in f;
+}
+
 export interface ScreenFrame {
   width: number;
   height: number;
@@ -33,7 +47,8 @@ export function visibleArea(
 }
 
 /** Renders a frame to PNG (cropped to the visible area unless `full`). */
-export function framePng(f: ScreenFrame, scale = 1, full = false): Buffer {
+export function framePng(f: AnyScreen, scale = 1, full = false): Buffer {
+  if (isPngScreen(f)) return Buffer.from(f.png, 'base64');
   const crop = full ? { x: 0, y: 0, width: f.width, height: f.height } : visibleArea(f);
   const img = indexedToRgb(
     { width: f.width, pixels: Buffer.from(f.pixels, 'base64'), palette: f.palette },
@@ -51,7 +66,7 @@ export class C64ViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
   static readonly id = 'rasterkick.c64';
   private view: vscode.WebviewView | undefined;
   private live: NodeJS.Timeout | undefined;
-  private last: ScreenFrame | undefined;
+  private last: AnyScreen | undefined;
   private busy = false;
   private readonly subscription: vscode.Disposable;
 
@@ -105,10 +120,15 @@ export class C64ViewProvider implements vscode.WebviewViewProvider, vscode.Dispo
     if (this.busy) return;
     this.busy = true;
     try {
-      const screen = (await session.customRequest('rasterkick/screen')) as ScreenFrame;
+      const screen = (await session.customRequest('rasterkick/screen')) as AnyScreen;
       const vic = (await session.customRequest('rasterkick/vic')) as { vic: unknown; text: string[] };
       this.last = screen;
-      void this.view.webview.postMessage({ type: 'frame', screen, crop: visibleArea(screen), vic: vic.vic });
+      void this.view.webview.postMessage({
+        type: 'frame',
+        screen,
+        crop: isPngScreen(screen) ? undefined : visibleArea(screen),
+        vic: vic.vic,
+      });
     } catch (e) {
       void this.view.webview.postMessage({ type: 'error', message: (e as Error).message });
     } finally {

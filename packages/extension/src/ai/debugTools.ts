@@ -3,7 +3,7 @@ import { isAbsolute, resolve } from 'node:path';
 import type { DebugProtocol } from '@vscode/debugprotocol';
 import { settings } from '../config';
 import { DEBUG_TYPE } from '../debug/debugProvider';
-import { framePng, type ScreenFrame } from '../views/c64View';
+import { framePng, type AnyScreen } from '../views/c64View';
 import type { AgentLog } from './agentLog';
 
 interface StopState {
@@ -330,7 +330,7 @@ export class DebugTools {
   /** PNG (base64) of the screen as it looks now, plus the text on it. Works while running. */
   private async screenshot(full: boolean): Promise<unknown> {
     const session = this.session();
-    const frame = (await session.customRequest('rasterkick/screen')) as ScreenFrame;
+    const frame = (await session.customRequest('rasterkick/screen')) as AnyScreen;
     const vic = (await session.customRequest('rasterkick/vic')) as { vic: { mode: string }; text: string[] };
     return {
       png: framePng(frame, 1, full).toString('base64'),
