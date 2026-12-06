@@ -4,6 +4,14 @@ Every setting starts with `rasterkick.`. The easiest way to change them is **Ras
 
 Settings can live in your **User** settings (all projects) or in **Workspace** settings (`.vscode/settings.json`, this project only). Per-project build options can also go in a [`rasterkick.json`](#project-file-rasterkickjson) file next to your sources.
 
+## Look
+
+| Setting    | Default | Meaning                                                                                                                                      |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui.retro` | `true`  | C64 boot-screen banner with moving raster bars in the Setup panel (still when your system asks for reduced motion), raster-striped headings. |
+
+Colour themes (**Preferences: Color Theme**): **RasterKick C64**, the C64 boot screen (light-blue border, deep-blue editor), and **RasterKick Raster Night**, black with raster accents. Both use the C64 palette, brightened where needed so text keeps at least 4.5:1 contrast.
+
 ## Tool paths
 
 Leave a path empty to auto-detect it.

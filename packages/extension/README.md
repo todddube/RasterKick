@@ -1,5 +1,7 @@
 # RasterKick
 
+![RasterKick](https://raw.githubusercontent.com/todddube/RasterKick/main/packages/extension/images/banner.png)
+
 **Kick Assembler + VICE + RetroDebugger + your AI agent, in VS Code.**
 
 Build Commodore 64 programs with Kick Assembler, see errors where they are, and run them in VICE or RetroDebugger with one key. NTSC first. Works with the AI agent you already use.
@@ -17,6 +19,7 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 - **NTSC first:** 17095 cycles per frame by default; switch to PAL per project.
 - **Setup panel** (_RasterKick: Open Setup_): every path and option on one page, with auto-detect, live version checks and per-OS paths for synced settings. Import your settings from `kickass-c64`, `kickassembler`, `kickass-studio`, `x16-kickAss` or `vs64`.
 - **Doctor:** finds every tool, shows versions, and fixes what is missing, including macOS Gatekeeper blocks.
+- **Retro look:** two colour themes, **RasterKick C64** (the boot screen: light-blue border, deep-blue editor) and **RasterKick Raster Night**, in the C64 palette tuned for readability; a raster-bar banner in the Setup panel.
 - **AI agents:** MCP tools for GitHub Copilot (automatic), Claude Code, OpenCode, Codex CLI, Gemini CLI and any MCP agent: build and read problems, look up symbols, the memory map and C64 registers, and drive the debugger session you are watching (asking you before any change). Every error offers **✨ Fix with \<agent\>**; a crash in the debugger offers **✨ Why did it crash?**.
 - **`rasterkick.json`** per project: main file, output folder, video standard, defines, library folders, run target.
 

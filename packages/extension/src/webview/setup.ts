@@ -5,6 +5,8 @@
 import '@vscode-elements/elements/dist/bundled.js';
 import type { FromWebview, SetupState, ToolRow, ToWebview } from '../setup/protocol';
 
+import { mountBanner } from './banner';
+
 declare function acquireVsCodeApi(): { postMessage(msg: FromWebview): void };
 const vscode = acquireVsCodeApi();
 const app = document.getElementById('app') as HTMLElement;
@@ -191,7 +193,7 @@ function render(): void {
           ['vice', 'VICE'],
           ['retrodebugger', 'RetroDebugger'],
         ]),
-        'The VS Code debugger arrives in M2 (VICE) and M3 (RetroDebugger).',
+        'F5 debugs in VICE; debugging in RetroDebugger arrives in M3.',
       )}
     </section>
 
@@ -354,5 +356,11 @@ window.addEventListener('message', (ev: MessageEvent<ToWebview>) => {
     render();
   }
 });
+
+const banner = document.getElementById('rk-banner') as HTMLCanvasElement | null;
+if (banner) {
+  document.body.classList.add('retro');
+  mountBanner(banner, banner.dataset.subtitle ?? 'Setup');
+}
 
 post({ type: 'ready' });

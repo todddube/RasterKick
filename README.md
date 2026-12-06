@@ -1,5 +1,7 @@
 # RasterKick
 
+![RasterKick](packages/extension/images/banner.png)
+
 **Kick Assembler + VICE + RetroDebugger + your AI agent, in VS Code.** A C64 development extension with a real language server, one debugger that works against VICE _or_ RetroDebugger, NTSC-first timing tools, deploy to the Ultimate, and an agent-agnostic AI layer (Claude Code, OpenCode, Codex, Copilot, …) that can build, run, debug and _see_ the C64 screen. All configured from a visual Setup panel.
 
 > Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2 done:** the VICE debugger (F5), the language server, and AI tools for symbols, memory map, hardware and the live debugger. Next: M3 (RetroDebugger live, C64 views, Ultimate deploy). By RetroDubTRVA.

@@ -153,3 +153,58 @@ code {
   display: block;
   margin: 6px 0;
 }
+
+/* ── Retro look (rasterkick.ui.retro) ───────────────────────────────────────────────── */
+
+/* The C64 palette as a hard-stop raster strip. */
+:root {
+  --rk-raster: linear-gradient(
+    90deg,
+    #553800 0 8%,
+    #8e5029 8% 16%,
+    #c46c71 16% 24%,
+    #edf171 24% 32%,
+    #a9ff9f 32% 40%,
+    #56ac4d 40% 48%,
+    #75cec8 48% 56%,
+    #706deb 56% 64%,
+    #2e2c9b 64% 72%,
+    #8e3c97 72% 80%,
+    #c46c71 80% 88%,
+    #ffffff 88% 100%
+  );
+}
+.rk-banner {
+  display: block;
+  width: 100%;
+  margin: 12px 0 4px;
+  image-rendering: pixelated;
+  border-radius: 2px;
+}
+.retro .top h1 {
+  /* The banner says it; keep the heading for screen readers and the tab title. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.retro h2 {
+  border-bottom: 0;
+  padding-bottom: 6px;
+  background: var(--rk-raster) bottom / 100% 3px no-repeat;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: var(--vscode-editor-font-family);
+}
+.retro .card {
+  position: relative;
+  overflow: hidden;
+}
+.retro .card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--rk-raster);
+}

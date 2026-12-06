@@ -15,7 +15,7 @@ import {
   type ProbeResult,
   type ToolKey,
 } from '@rasterkick/core';
-import { TOOL_LABEL, TOOL_SETTING, toolSettings } from '../config';
+import { settings, TOOL_LABEL, TOOL_SETTING, toolSettings } from '../config';
 import type { Toolchain } from '../toolchain';
 import type { FromWebview, Scope, SetupState, ToolRow, ToWebview } from './protocol';
 
@@ -275,6 +275,11 @@ export class SetupPanel implements vscode.Disposable {
 <title>RasterKick Setup</title>
 </head>
 <body>
+${
+  settings().get<boolean>('ui.retro', true)
+    ? `<canvas id="rk-banner" class="rk-banner" role="img" aria-label="RasterKick Setup" data-subtitle="Setup ${this.context.extension.packageJSON.version as string}"></canvas>`
+    : ''
+}
 <main id="app"><p class="muted">Loading…</p></main>
 <script type="module" nonce="${nonce}" src="${script.toString()}"></script>
 </body>

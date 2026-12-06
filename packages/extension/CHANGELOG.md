@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Look
+
+- New icon and README banner: pixel art in the C64 palette (copper-gradient logo, raster bars), RasterKick's own pixel font. Regenerate with `python3 art/make_art.py`.
+- Colour themes **RasterKick C64** and **RasterKick Raster Night** (`art/make_themes.py` checks every token colour is ≥ 4.5:1).
+- Setup panel: animated C64 boot-screen banner (still with reduced motion), raster-striped headings and cards. `rasterkick.ui.retro`.
+
 ### AI agents (M2)
 
 - New MCP tools that work with or without VS Code: `rk_symbols` (definitions, qualified names, docs, addresses, references), `rk_memory_map` (blocks, overlaps, special areas, free RAM), `rk_hw_reference` (VIC-II/SID/CIA registers), `rk_explain_opcode` (modes, opcodes, cycles, flags). Reference resources `rasterkick://hardware/{vic-ii,sid,cia1,cia2,opcodes}`.
