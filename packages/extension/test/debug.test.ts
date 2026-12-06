@@ -1,0 +1,254 @@
+/**
+ * The VICE debug adapter, driven over DAP messages exactly as VS Code drives it.
+ * The live part opens a VICE window, so it is opt-in: RK_RUN_EMULATORS=1.
+ */
+import type { DebugProtocol } from '@vscode/debugprotocol';
+import { copyFileSync, mkdtempSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { defaultDiscoverContext, findCandidates, runBuild } from '@rasterkick/core';
+import { parseAddressExpression, ViceDebugSession } from '../src/debug/viceDebugSession';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+/** Minimal DAP client around an inline adapter. */
+class DapClient {
+  private seq = 1;
+  private readonly waiting = new Map<number, (r: DebugProtocol.Response) => void>();
+  readonly events: DebugProtocol.Event[] = [];
+  private eventWaiters: { name: string; ok: (e: DebugProtocol.Event) => void }[] = [];
+
+  constructor(private readonly adapter: ViceDebugSession) {
+    adapter.onDidSendMessage((m) => {
+      const msg = m as DebugProtocol.ProtocolMessage;
+      if (msg.type === 'response') {
+        const r = msg as DebugProtocol.Response;
+        this.waiting.get(r.request_seq)?.(r);
+        this.waiting.delete(r.request_seq);
+      } else if (msg.type === 'event') {
+        const e = msg as DebugProtocol.Event;
+        const w = this.eventWaiters.find((x) => x.name === e.event);
+        if (w) {
+          this.eventWaiters = this.eventWaiters.filter((x) => x !== w);
+          w.ok(e);
+        } else this.events.push(e);
+      }
+    });
+  }
+
+  request<T extends DebugProtocol.Response>(command: string, args?: unknown): Promise<T> {
+    const seq = this.seq++;
+    return new Promise((ok) => {
+      this.waiting.set(seq, ok as (r: DebugProtocol.Response) => void);
+      this.adapter.handleMessage({ seq, type: 'request', command, arguments: args } as DebugProtocol.Request);
+    });
+  }
+
+  /** The next event of this kind (an earlier unclaimed one counts). */
+  event<T extends DebugProtocol.Event>(name: string, timeoutMs = 20_000): Promise<T> {
+    const i = this.events.findIndex((e) => e.event === name);
+    if (i >= 0) return Promise.resolve(this.events.splice(i, 1)[0] as T);
+    return new Promise((ok, fail) => {
+      const t = setTimeout(() => fail(new Error(`no ${name} event within ${timeoutMs} ms`)), timeoutMs);
+      this.eventWaiters.push({
+        name,
+        ok: (e) => {
+          clearTimeout(t);
+          ok(e as T);
+        },
+      });
+    });
+  }
+}
+
+describe('parseAddressExpression', () => {
+  const labels = (n: string): number | undefined => (n === 'start' ? 0x0810 : undefined);
+  it('reads $hex, 0xhex, decimal and labels', () => {
+    expect(parseAddressExpression('$d020', labels)).toBe(0xd020);
+    expect(parseAddressExpression('0x0400', labels)).toBe(0x0400);
+    expect(parseAddressExpression('53280', labels)).toBe(53280);
+    expect(parseAddressExpression('start', labels)).toBe(0x0810);
+    expect(parseAddressExpression('70000', labels)).toBeUndefined();
+    expect(parseAddressExpression('lda', labels)).toBeUndefined();
+  });
+});
+
+describe('ViceDebugSession capabilities', () => {
+  it('announces what the adapter supports', async () => {
+    const dap = new DapClient(new ViceDebugSession());
+    const r = await dap.request<DebugProtocol.InitializeResponse>('initialize', {
+      adapterID: 'rasterkick',
+      pathFormat: 'path',
+    });
+    expect(r.body).toMatchObject({
+      supportsConfigurationDoneRequest: true,
+      supportsDisassembleRequest: true,
+      supportsReadMemoryRequest: true,
+      supportsDataBreakpoints: true,
+      supportsInstructionBreakpoints: true,
+    });
+  });
+});
+
+const ctx = defaultDiscoverContext({}, {});
+const X64SC = findCandidates('x64sc', ctx)[0]?.path;
+const JAR = findCandidates('kickass_jar', ctx)[0]?.path;
+const JAVA = findCandidates('java', ctx)[0]?.path;
+const live = process.env.RK_RUN_EMULATORS === '1' && !!X64SC && !!JAR && !!JAVA;
+
+// Line numbers in core/test/fixtures/debug/stepper.asm.
+const LINE = { inxAfterCall: 8, outerLda: 11, outerJsr: 12, outerSta: 13 };
+
+describe.skipIf(!live)('ViceDebugSession against a real VICE', () => {
+  let dap: DapClient;
+  let source: string;
+
+  const top = async (): Promise<DebugProtocol.StackFrame> => {
+    const st = await dap.request<DebugProtocol.StackTraceResponse>('stackTrace', { threadId: 1 });
+    return st.body.stackFrames[0]!;
+  };
+  const stopped = (): Promise<DebugProtocol.StoppedEvent> => dap.event<DebugProtocol.StoppedEvent>('stopped');
+
+  beforeAll(async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'rk-dap-')));
+    source = join(dir, 'main.asm');
+    copyFileSync(join(here, '../../core/test/fixtures/debug/stepper.asm'), source);
+    const build = await runBuild({
+      java: JAVA!,
+      kickassJar: JAR!,
+      projectDir: dir,
+      main: 'main.asm',
+      outDir: 'bin',
+      debugArtifacts: true,
+    });
+    expect(build.ok).toBe(true);
+
+    dap = new DapClient(new ViceDebugSession());
+    await dap.request('initialize', {
+      adapterID: 'rasterkick',
+      pathFormat: 'path',
+      linesStartAt1: true,
+      columnsStartAt1: true,
+    });
+    const launched = dap.request<DebugProtocol.LaunchResponse>('launch', {
+      program: build.prg,
+      debugInfo: build.dbg,
+      x64sc: X64SC,
+      video: 'ntsc',
+      cwd: dir,
+      viceArgs: ['+sound'],
+    });
+    await dap.event('initialized');
+    const bps = await dap.request<DebugProtocol.SetBreakpointsResponse>('setBreakpoints', {
+      source: { path: source },
+      // line 10 is the "outer:" label: the breakpoint moves to the first code line after it.
+      breakpoints: [{ line: 10 }, { line: 1 }],
+    });
+    expect(bps.body.breakpoints[0]).toMatchObject({ verified: true, line: LINE.outerLda });
+    expect(bps.body.breakpoints[1]?.verified).toBe(true); // comment line → BasicUpstart2's code
+    await dap.request('setBreakpoints', { source: { path: source }, breakpoints: [{ line: 10 }] });
+    await dap.request('configurationDone');
+    const r = await launched;
+    expect(r.success, r.message).toBe(true);
+  }, 60_000);
+
+  afterAll(async () => {
+    await dap?.request('disconnect', { terminateDebuggee: true });
+  });
+
+  it('stops at the source breakpoint with a source location and a label name', async () => {
+    const e = await stopped();
+    expect(e.body.reason).toBe('breakpoint');
+    const f = await top();
+    expect(f).toMatchObject({ name: 'outer', line: LINE.outerLda });
+    expect(f.source?.path).toBe(source);
+  }, 30_000);
+
+  it('steps over a line, over a JSR, and out of the subroutine', async () => {
+    await dap.request('next', { threadId: 1 });
+    expect((await stopped()).body.reason).toBe('step');
+    expect((await top()).line).toBe(LINE.outerJsr);
+    await dap.request('next', { threadId: 1 });
+    await stopped();
+    expect((await top()).line).toBe(LINE.outerSta);
+    const scopes = await dap.request<DebugProtocol.ScopesResponse>('scopes', { frameId: 0 });
+    const regs = await dap.request<DebugProtocol.VariablesResponse>('variables', {
+      variablesReference: scopes.body.scopes[0]!.variablesReference,
+    });
+    expect(regs.body.variables.find((v) => v.name === 'A')?.value).toMatch(/^\$03/);
+    await dap.request('stepOut', { threadId: 1 });
+    await stopped();
+    expect((await top()).line).toBe(LINE.inxAfterCall);
+  });
+
+  it('steps into a subroutine and shows the caller from the stack', async () => {
+    await dap.request('continue', { threadId: 1 });
+    await stopped(); // breakpoint at outer again
+    await dap.request('next', { threadId: 1 });
+    await stopped();
+    await dap.request('stepIn', { threadId: 1 });
+    await stopped();
+    const st = await dap.request<DebugProtocol.StackTraceResponse>('stackTrace', { threadId: 1 });
+    expect(st.body.stackFrames[0]?.name).toBe('inner');
+    expect(st.body.stackFrames[1]).toMatchObject({ name: 'outer+2 (from stack)', line: LINE.outerJsr });
+  });
+
+  it('shows labels, hardware registers, memory, disassembly and hover values', async () => {
+    const scopes = await dap.request<DebugProtocol.ScopesResponse>('scopes', { frameId: 0 });
+    const labels = await dap.request<DebugProtocol.VariablesResponse>('variables', {
+      variablesReference: scopes.body.scopes[1]!.variablesReference,
+    });
+    expect(labels.body.variables.map((v) => v.name)).toEqual(
+      expect.arrayContaining(['start', 'outer', 'inner']),
+    );
+    const hw = await dap.request<DebugProtocol.VariablesResponse>('variables', {
+      variablesReference: scopes.body.scopes[2]!.variablesReference,
+    });
+    expect(hw.body.variables.some((v) => v.name.startsWith('$D020'))).toBe(true);
+
+    const f = await top();
+    const dis = await dap.request<DebugProtocol.DisassembleResponse>('disassemble', {
+      memoryReference: f.instructionPointerReference,
+      instructionOffset: -2,
+      instructionCount: 6,
+    });
+    expect(dis.body?.instructions[2]).toMatchObject({
+      address: f.instructionPointerReference,
+      instruction: 'clc',
+    });
+
+    const ev = await dap.request<DebugProtocol.EvaluateResponse>('evaluate', {
+      expression: 'inner',
+      context: 'hover',
+    });
+    expect(ev.body.result).toMatch(/^\$[0-9a-f]{4}: \$18/); // clc
+    const mem = await dap.request<DebugProtocol.ReadMemoryResponse>('readMemory', {
+      memoryReference: f.instructionPointerReference,
+      count: 3,
+    });
+    expect(Buffer.from(mem.body!.data!, 'base64').toString('hex')).toBe('186902'); // clc; adc #2
+  });
+
+  it('watches a store with a data breakpoint', async () => {
+    const info = await dap.request<DebugProtocol.DataBreakpointInfoResponse>('dataBreakpointInfo', {
+      name: '$0400',
+      variablesReference: 2,
+    });
+    expect(info.body.dataId).toBe('0x0400');
+    await dap.request('setBreakpoints', { source: { path: source }, breakpoints: [] });
+    await dap.request('setDataBreakpoints', { breakpoints: [{ dataId: '0x0400', accessType: 'write' }] });
+    await dap.request('continue', { threadId: 1 });
+    const e = await stopped();
+    expect(e.body.reason).toBe('data breakpoint');
+  });
+
+  it('pauses a running program', async () => {
+    await dap.request('setDataBreakpoints', { breakpoints: [] });
+    await dap.request('continue', { threadId: 1 });
+    await new Promise((r) => setTimeout(r, 300));
+    await dap.request('pause', { threadId: 1 });
+    expect((await stopped()).body.reason).toBe('pause');
+  });
+});

@@ -58,11 +58,12 @@ For each tool RasterKick uses the first of:
 
 ## Run and video
 
-| Setting          | Default | What it does                                                                             |
-| ---------------- | ------- | ---------------------------------------------------------------------------------------- |
-| `run.target`     | `vice`  | What **Run** (Ctrl+F5) uses: `vice`, `retrodebugger` or `custom`.                        |
-| `video.standard` | `ntsc`  | `ntsc` (17095 cycles per frame) or `pal` (19656). Used when running and by timing tools. |
-| `debug.backend`  | `vice`  | Backend for **Debug** (F5). The VS Code debugger is still in development.                |
+| Setting          | Default | What it does                                                                                            |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `run.target`     | `vice`  | What **Run** (Ctrl+F5) uses: `vice`, `retrodebugger` or `custom`.                                       |
+| `video.standard` | `ntsc`  | `ntsc` (17095 cycles per frame) or `pal` (19656). Used when running and by timing tools.                |
+| `debug.backend`  | `vice`  | Backend for **Debug** (F5). VICE works now; RetroDebugger arrives in M3. See [Debugging](debugging.md). |
+| `debug.trace`    | `false` | Log every VICE monitor message to the Debug Console (for bug reports).                                  |
 
 ## VICE
 

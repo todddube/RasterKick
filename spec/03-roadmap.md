@@ -39,6 +39,27 @@ Shipped: Doctor, project detection + `rasterkick.json` (with schema), async buil
 
 ## M2: Language server + VICE debugger (3–4 weeks)
 
+**Status (2026-12-06): VICE debugger done; language server and M2 AI next.**
+
+| Item                                                                   | Status                                                                                                                                                                                    |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1 binary monitor from Node                                            | ✅ `core/vice` (codec, monitor, `ViceSession`); live tests                                                                                                                                |
+| D2 reuse via `dd` autostart                                            | ✅ the debugger starts VICE empty, sets breakpoints, then autostarts over the monitor                                                                                                     |
+| D3 DAP adapter (VICE)                                                  | ✅ `extension/src/debug/` (inline; no `vscode` import, so it can move to its own package). F5 without launch.json                                                                         |
+| D4 breakpoints                                                         | ✅ gutter (moved to the next code line), conditional (VICE expressions, incl. `RL == $80`), instruction breakpoints                                                                       |
+| D5 stepping                                                            | ✅ by source line (macros are one step) or instruction; step out (`73`); pause. Restart: not yet                                                                                          |
+| D6 variables                                                           | ✅ registers (editable) + flags + raster line/cycle, labels with values (editable), hardware registers; hover + Debug Console evaluate. Typed watch expressions (`word`, ranges): not yet |
+| D7 memory                                                              | ✅ `readMemory`/`writeMemory` (hex editor), CPU view. Bank selector: not yet                                                                                                              |
+| D8 disassembly                                                         | ✅ (pulled forward from M3) 6502 + stable illegal opcodes, labels, source lines, backwards paging                                                                                         |
+| D9 `.break` / `.watch`                                                 | ✅                                                                                                                                                                                        |
+| D10 raster breakpoints                                                 | ⏳ needs a re-arm design (a range checkpoint with `RL == N` re-fires on every instruction of the line after Continue). Workaround documented: `RL == N` condition on a line breakpoint    |
+| D11 watchpoints                                                        | ✅ data breakpoints on labels/addresses + `.watch`; armed at the BASIC `SYS` entry so the KERNAL boot doesn't trip them                                                                   |
+| D12 JAM                                                                | ✅ stops as an exception (`-jamaction 2`)                                                                                                                                                 |
+| C2–C7 language server                                                  | next                                                                                                                                                                                      |
+| M2 AI (symbol/memory/debug tools, ✨ Why did it crash?, more adapters) | next                                                                                                                                                                                      |
+
+VICE 3.10 quirks found while building this (research/03 §1): acks and events are not ordered relative to each other (`aa` is acked before VICE really resumes), temporary checkpoints race with `aa`, a 64 KiB memory read reports length 0, and autostart/reset while running emit a stop first.
+
 - C2–C7 LSP (diagnostics, parser, defs/refs/**rename**, completion, hover, semantic tokens).
 - D2 VICE reuse, D3 DAP with **ViceBackend**, D4 breakpoints, D5 stepping, D6 variables, D7 memory, D9 `.break`/`.watch`, D11 watchpoints, D12 JAM.
 - **AI:** symbol/memory-map/hardware tools + resources, debug tools sharing the VS Code session (VICE), LM tools for editor-only bits, ✨ Why did it crash?, OpenCode/Codex/Gemini adapters.

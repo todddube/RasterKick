@@ -59,4 +59,4 @@ RasterKick defaults to NTSC: 263 raster lines × 65 cycles = 17095 cycles per fr
 
 ## Debugging in VS Code
 
-The VS Code debugger (F5, breakpoints, stepping, registers and memory) is in development: VICE first, then RetroDebugger. Until then, use RetroDebugger, or the VICE monitor (your labels are loaded).
+To debug in VS Code (breakpoints, stepping, registers, memory), press **F5**: see [Debugging](debugging.md). Debugging in RetroDebugger arrives in M3; until then, Run in RetroDebugger and use its own debugger.

@@ -219,7 +219,9 @@ export function autostartBody(file: string, run = true, fileIndex = 0): Buffer {
 // fields without bumping the API version.
 
 export function parseMemory(body: Buffer): Buffer {
-  const length = body.readUInt16LE(0);
+  // The length is a u16, so a full 64 KiB read says 0.
+  const declared = body.readUInt16LE(0);
+  const length = declared === 0 && body.length > 2 ? body.length - 2 : declared;
   return body.subarray(2, 2 + length);
 }
 

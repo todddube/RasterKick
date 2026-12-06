@@ -286,17 +286,30 @@ export class ViceSession extends EventEmitter<ViceSessionEvents> {
     });
   }
 
-  reset(hard = false): Promise<void> {
-    return this.exclusive(async () => {
-      await this.monitor.request(Cmd.reset, Buffer.from([hard ? 1 : 0]));
-    });
+  /**
+   * Commands that make VICE leave the monitor by themselves (reset, autostart). Stop first
+   * without telling listeners, then wait for VICE's own resume (and resume if it does not).
+   */
+  private async selfResuming(command: number, body: Buffer, timeoutMs: number): Promise<void> {
+    await this.paused(async () => undefined, true);
+    this.silentResumes++;
+    const resumed = this.waitFor<void>('resume', 2_000);
+    await this.monitor.request(command, body, timeoutMs);
+    try {
+      await resumed;
+    } catch {
+      this.silentResumes = Math.max(0, this.silentResumes - 1);
+      await this.doResume(true);
+    }
   }
 
-  /** Loads (and by default runs) a program; VICE resumes by itself. */
+  reset(hard = false): Promise<void> {
+    return this.exclusive(() => this.selfResuming(Cmd.reset, Buffer.from([hard ? 1 : 0]), 5_000));
+  }
+
+  /** Loads and runs a program (VICE's autostart: reset, load, RUN). */
   autostart(prg: string, run = true): Promise<void> {
-    return this.exclusive(async () => {
-      await this.monitor.request(Cmd.autostart, autostartBody(prg, run), 15_000);
-    });
+    return this.exclusive(() => this.selfResuming(Cmd.autostart, autostartBody(prg, run), 15_000));
   }
 
   info(): Promise<ViceInfo> {

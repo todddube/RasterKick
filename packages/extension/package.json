@@ -35,7 +35,10 @@
     "mcp"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onDebugResolve:rasterkick",
+    "onDebugDynamicConfigurations:rasterkick"
+  ],
   "contributes": {
     "languages": [
       {
@@ -287,7 +290,7 @@
           ],
           "default": "vice",
           "order": 22,
-          "markdownDescription": "Debugger backend for **Debug** (F5). The VS Code debugger arrives in M2 (VICE) and M3 (RetroDebugger)."
+          "markdownDescription": "Debugger backend for **Debug** (F5). VICE works now; RetroDebugger arrives in M3 (until then F5 uses VICE). See [Debugging](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/debugging.md)."
         },
         "rasterkick.vice.path": {
           "type": [
@@ -621,6 +624,12 @@
           "default": true,
           "order": 83,
           "markdownDescription": "Offer the RasterKick MCP server (rk_project_info, rk_build, rk_diagnostics) to VS Code agents and run the local bridge that external agents (Claude Code, OpenCode, …) use to reach this window."
+        },
+        "rasterkick.debug.trace": {
+          "type": "boolean",
+          "default": false,
+          "order": 23,
+          "markdownDescription": "Log every VICE binary monitor message in the Debug Console (for bug reports)."
         }
       }
     },
@@ -753,6 +762,17 @@
             ]
           },
           {
+            "id": "debug",
+            "title": "Debug with F5",
+            "description": "Set a breakpoint in the gutter and press F5: RasterKick builds, starts VICE and stops there.\n[Start Debugging](command:workbench.action.debug.start)",
+            "media": {
+              "markdown": "docs/walkthrough/debug.md"
+            },
+            "completionEvents": [
+              "onCommand:workbench.action.debug.start"
+            ]
+          },
+          {
             "id": "ai",
             "title": "Connect an AI agent",
             "description": "Give Claude Code, Copilot or another agent tools to build your project and read its errors.\n[Connect an AI Agent](command:rasterkick.configureAgents)",
@@ -776,6 +796,105 @@
           }
         ]
       }
+    ],
+    "breakpoints": [
+      {
+        "language": "kickass"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "rasterkick",
+        "label": "RasterKick: VICE (Kick Assembler)",
+        "languages": [
+          "kickass"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "main": {
+                "type": "string",
+                "description": "Any .asm file of the project to build and debug. Default: the active editor."
+              },
+              "build": {
+                "type": "boolean",
+                "default": true,
+                "description": "Build with Kick Assembler before debugging."
+              },
+              "program": {
+                "type": "string",
+                "description": "Debug this .prg instead of building (add debugInfo for source-level debugging)."
+              },
+              "debugInfo": {
+                "type": "string",
+                "description": "Kick Assembler .dbg file (-debugdump) for the program."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false,
+                "description": "Stop at the entry label once the program starts."
+              },
+              "entry": {
+                "type": "string",
+                "default": "start",
+                "description": "Label or $address that stopOnEntry stops at."
+              },
+              "useDirectives": {
+                "type": "boolean",
+                "default": true,
+                "description": "Turn .break and .watch directives into breakpoints and watchpoints."
+              },
+              "video": {
+                "type": "string",
+                "enum": [
+                  "ntsc",
+                  "pal"
+                ],
+                "description": "Video standard. Default: rasterkick.json, then rasterkick.video.standard."
+              },
+              "viceArgs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Extra VICE command-line arguments (after rasterkick.vice.args)."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "rasterkick",
+            "request": "launch",
+            "name": "Debug in VICE",
+            "stopOnEntry": false
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "RasterKick: Debug in VICE",
+            "description": "Build the project and debug it in VICE",
+            "body": {
+              "type": "rasterkick",
+              "request": "launch",
+              "name": "Debug in VICE",
+              "stopOnEntry": false
+            }
+          },
+          {
+            "label": "RasterKick: Debug a .prg in VICE",
+            "description": "Debug an existing program",
+            "body": {
+              "type": "rasterkick",
+              "request": "launch",
+              "name": "Debug .prg in VICE",
+              "build": false,
+              "program": "^\"\\${workspaceFolder}/bin/main.prg\"",
+              "debugInfo": "^\"\\${workspaceFolder}/bin/main.dbg\""
+            }
+          }
+        ]
+      }
     ]
   },
   "scripts": {
@@ -790,6 +909,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@vscode/debugadapter": "^1.68.0",
+    "@vscode/debugprotocol": "^1.68.0",
     "zod": "^4.6.7"
   }
 }

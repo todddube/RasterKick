@@ -1,0 +1,943 @@
+/**
+ * Debug adapter (DAP) for VICE over the binary monitor (spec D3–D7, D9, D11, D12).
+ *
+ * No `vscode` import: it runs inline in the extension host today and can move to its own
+ * package (spec/01 "debug-adapter") unchanged. Every launch argument arrives fully resolved
+ * from the extension side (debugProvider.ts): paths, video standard, the built .prg/.dbg.
+ */
+import {
+  Breakpoint,
+  InitializedEvent,
+  LoggingDebugSession,
+  OutputEvent,
+  Scope,
+  Source,
+  StackFrame,
+  StoppedEvent,
+  TerminatedEvent,
+  Thread,
+} from '@vscode/debugadapter';
+import type { DebugProtocol } from '@vscode/debugprotocol';
+import { readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
+import {
+  basicSysAddress,
+  callStackFromStack,
+  CpOp,
+  decode,
+  formatFlags,
+  freePort,
+  launch,
+  parseDebugDump,
+  SourceMap,
+  viceArgs,
+  ViceSession,
+  type DbgLabel,
+  type DbgRange,
+  type LaunchedProcess,
+  type StopInfo,
+  type VideoStandard,
+} from '@rasterkick/core';
+
+export interface RasterKickLaunchArgs extends DebugProtocol.LaunchRequestArguments {
+  /** Built program (.prg), absolute. */
+  program: string;
+  /** KickAss -debugdump output (.dbg): the source map. */
+  debugInfo?: string;
+  x64sc: string;
+  video: VideoStandard;
+  cwd?: string;
+  stopOnEntry?: boolean;
+  /** Label (or $hex address) stopOnEntry stops at. Default: "start". */
+  entry?: string;
+  /** Turn KickAss .break / .watch directives into breakpoints / watchpoints. Default true. */
+  useDirectives?: boolean;
+  warpOnLoad?: boolean;
+  viceArgs?: string[];
+  /** Port for the binary monitor; default: a free one. */
+  port?: number;
+  /** Protocol trace in the Debug Console. */
+  trace?: boolean;
+}
+
+interface WatchSpec {
+  readonly start: number;
+  readonly end: number;
+  readonly op: number;
+  readonly condition?: string;
+  readonly origin: string;
+}
+
+const THREAD = 1;
+const REGISTERS = 1;
+const LABELS = 2;
+const HARDWARE = 3;
+
+/** A few registers worth seeing on every stop (read without side effects). */
+const HARDWARE_REGS: readonly [string, number][] = [
+  ['$01 (CPU port)', 0x0001],
+  ['$D011 (VIC control 1)', 0xd011],
+  ['$D012 (raster)', 0xd012],
+  ['$D016 (VIC control 2)', 0xd016],
+  ['$D018 (memory setup)', 0xd018],
+  ['$D019 (IRQ flags)', 0xd019],
+  ['$D01A (IRQ enable)', 0xd01a],
+  ['$D020 (border)', 0xd020],
+  ['$D021 (background)', 0xd021],
+  ['$DD00 (CIA2 port A, VIC bank)', 0xdd00],
+];
+
+const hex2 = (n: number): string => n.toString(16).padStart(2, '0');
+const hex4 = (n: number): string => n.toString(16).padStart(4, '0');
+
+/** `$0810`, `0x0810`, `2064`, or a label. */
+export function parseAddressExpression(
+  text: string,
+  labels: (name: string) => number | undefined,
+): number | undefined {
+  const t = text.trim();
+  let m = /^\$([0-9a-f]{1,4})$/i.exec(t) ?? /^0x([0-9a-f]{1,4})$/i.exec(t);
+  if (m?.[1]) return parseInt(m[1], 16);
+  m = /^(\d{1,5})$/.exec(t);
+  if (m?.[1]) {
+    const n = Number(m[1]);
+    return n <= 0xffff ? n : undefined;
+  }
+  return labels(t);
+}
+
+function normPath(p: string): string {
+  const abs = resolve(p);
+  return process.platform === 'win32' || process.platform === 'darwin' ? abs.toLowerCase() : abs;
+}
+
+export class ViceDebugSession extends LoggingDebugSession {
+  private vice: LaunchedProcess | undefined;
+  private session: ViceSession | undefined;
+  private map: SourceMap | undefined;
+  private args: RasterKickLaunchArgs | undefined;
+  /** Source map paths by normalised path (VS Code and the .dbg can differ in case on macOS). */
+  private readonly dbgPathByNorm = new Map<string, string>();
+  private c64Labels: DbgLabel[] = [];
+  /** Checkpoint ids we own, by origin, so a new setBreakpoints call replaces the old ones. */
+  private readonly sourceCheckpoints = new Map<string, number[]>();
+  private instructionCheckpoints: number[] = [];
+  /** Load/store checkpoints currently in VICE (directive watches + the Watch view's data breakpoints). */
+  private watchCheckpoints: number[] = [];
+  private directiveWatches: WatchSpec[] = [];
+  private userWatches: WatchSpec[] = [];
+  /** Exec breakpoint addresses the user asked for, by origin (to tell them from internal stops). */
+  private readonly userExec = new Map<string, number[]>();
+  /**
+   * Watchpoints are armed when the program reaches its entry (the BASIC SYS target): before
+   * that, the KERNAL's boot and load would trip them (it writes $D020/$D021, screen memory...).
+   */
+  private entry: { address: number; checkpoint: number } | undefined;
+  private armed = false;
+  private stopOnEntryAt: number | undefined;
+  private readonly configured: { done: () => void; promise: Promise<void> };
+  /** While true, stops come from our own step/pause request and are reported by it. */
+  private driving = false;
+  private memory: Buffer | undefined;
+  private terminated = false;
+
+  constructor() {
+    super();
+    this.setDebuggerLinesStartAt1(true);
+    this.setDebuggerColumnsStartAt1(true);
+    let done!: () => void;
+    const promise = new Promise<void>((r) => (done = r));
+    this.configured = { done, promise };
+  }
+
+  // ── lifecycle ─────────────────────────────────────────────────────────────────────────
+
+  protected override initializeRequest(response: DebugProtocol.InitializeResponse): void {
+    response.body = {
+      supportsConfigurationDoneRequest: true,
+      supportsConditionalBreakpoints: true,
+      supportsEvaluateForHovers: true,
+      supportsSetVariable: true,
+      supportsReadMemoryRequest: true,
+      supportsWriteMemoryRequest: true,
+      supportsDisassembleRequest: true,
+      supportsInstructionBreakpoints: true,
+      supportsSteppingGranularity: true,
+      supportsDataBreakpoints: true,
+      supportsTerminateRequest: true,
+      supportsValueFormattingOptions: false,
+    };
+    this.sendResponse(response);
+  }
+
+  protected override async launchRequest(
+    response: DebugProtocol.LaunchResponse,
+    args: RasterKickLaunchArgs,
+  ): Promise<void> {
+    this.args = args;
+    try {
+      if (args.debugInfo) this.loadDebugInfo(args.debugInfo);
+      else this.log('No .dbg file: breakpoints in source and source stepping are unavailable.\n');
+
+      const port = args.port ?? (await freePort());
+      const viceArgv = viceArgs({
+        x64sc: args.x64sc,
+        prg: '', // autostarted over the monitor once breakpoints are in
+        video: args.video,
+        autostartMode: 'inject',
+        warpOnLoad: args.warpOnLoad ?? true,
+        jamAction: 2, // enter the monitor: reported as an exception stop
+        logFile: `${args.program}-vice.log`,
+        binaryMonitorPort: port,
+        extraArgs: args.viceArgs ?? [],
+      });
+      this.log(`VICE: ${[args.x64sc, ...viceArgv].join(' ')}\n`);
+      this.vice = launch(args.x64sc, viceArgv, { cwd: args.cwd });
+      void this.vice.exited.then(() => this.end('VICE exited.'));
+
+      this.session = await ViceSession.connect({
+        port,
+        timeoutMs: 20_000,
+        trace: args.trace ? (l) => this.log(`${l}\n`) : undefined,
+      });
+      this.session.on('stopped', (s) => this.onStopped(s));
+      this.session.on('closed', () => this.end('VICE closed the monitor connection.'));
+
+      // Breakpoints now, before the program can run into them.
+      this.sendEvent(new InitializedEvent());
+      await Promise.race([this.configured.promise, new Promise((r) => setTimeout(r, 5_000))]);
+
+      if (args.useDirectives !== false) await this.setDirectiveBreakpoints();
+      await this.prepareEntry(args);
+
+      await this.session.autostart(args.program);
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 1, `RasterKick: could not start debugging: ${(e as Error).message}`);
+      this.vice?.kill();
+    }
+  }
+
+  protected override configurationDoneRequest(response: DebugProtocol.ConfigurationDoneResponse): void {
+    this.configured.done();
+    this.sendResponse(response);
+  }
+
+  protected override async disconnectRequest(
+    response: DebugProtocol.DisconnectResponse,
+    args: DebugProtocol.DisconnectArguments,
+  ): Promise<void> {
+    await this.stopVice(args.terminateDebuggee !== false);
+    this.sendResponse(response);
+  }
+
+  protected override async terminateRequest(response: DebugProtocol.TerminateResponse): Promise<void> {
+    await this.stopVice(true);
+    this.sendResponse(response);
+  }
+
+  private async stopVice(kill: boolean): Promise<void> {
+    this.terminated = true;
+    if (kill) {
+      await this.session?.quit().catch(() => undefined);
+      this.vice?.kill();
+    } else {
+      await this.session?.detach().catch(() => undefined);
+    }
+  }
+
+  private end(reason: string): void {
+    if (this.terminated) return;
+    this.terminated = true;
+    this.log(`${reason}\n`);
+    this.sendEvent(new TerminatedEvent());
+  }
+
+  private log(text: string, category: 'console' | 'stderr' = 'console'): void {
+    this.sendEvent(new OutputEvent(text, category));
+  }
+
+  // ── source map ────────────────────────────────────────────────────────────────────────
+
+  private loadDebugInfo(file: string): void {
+    const info = parseDebugDump(readFileSync(file, 'utf8'));
+    this.map = new SourceMap(info);
+    this.dbgPathByNorm.clear();
+    for (const s of info.sources) if (!s.inJar) this.dbgPathByNorm.set(normPath(s.path), s.path);
+    // C64 code only: segments with a dest (1541 drive code) live in another address space.
+    const c64 = new Set(info.segments.filter((s) => !s.dest).map((s) => s.name));
+    this.c64Labels = info.labels.filter((l) => c64.has(l.segment));
+  }
+
+  private isC64(r: DbgRange): boolean {
+    return this.map?.info.segments.find((s) => s.name === r.segment)?.dest === '';
+  }
+
+  private rangeAt(address: number): DbgRange | undefined {
+    const r = this.map?.findByAddress(address);
+    return r && this.isC64(r) ? r : undefined;
+  }
+
+  private labelAddress = (name: string): number | undefined =>
+    this.c64Labels.find((l) => l.name === name)?.address;
+
+  /** `outer+2` style name for an address, from the nearest label at or below it. */
+  private symbolFor(address: number): string | undefined {
+    let best: DbgLabel | undefined;
+    for (const l of this.c64Labels) {
+      if (l.address <= address && (!best || l.address > best.address)) best = l;
+    }
+    if (!best || address - best.address > 0x400) return undefined;
+    return address === best.address ? best.name : `${best.name}+${address - best.address}`;
+  }
+
+  private sourceOf(r: DbgRange): Source | undefined {
+    if (r.source.inJar) return undefined; // autoinclude.asm etc.: shown as disassembly for now
+    return new Source(basename(r.source.path), r.source.path);
+  }
+
+  // ── breakpoints ───────────────────────────────────────────────────────────────────────
+
+  protected override async setBreakPointsRequest(
+    response: DebugProtocol.SetBreakpointsResponse,
+    args: DebugProtocol.SetBreakpointsArguments,
+  ): Promise<void> {
+    const path = args.source.path ?? '';
+    const key = normPath(path);
+    const session = this.session;
+    const results: DebugProtocol.Breakpoint[] = [];
+    if (session) {
+      for (const id of this.sourceCheckpoints.get(key) ?? [])
+        await session.deleteCheckpoint(id).catch(() => undefined);
+    }
+    const ids: number[] = [];
+    const addresses: number[] = [];
+    const dbgPath = this.dbgPathByNorm.get(key);
+    for (const bp of args.breakpoints ?? []) {
+      const found = dbgPath && this.map ? this.addressesNear(dbgPath, bp.line) : undefined;
+      if (!found || !session) {
+        const b = new Breakpoint(false, bp.line) as DebugProtocol.Breakpoint;
+        b.message = !this.map
+          ? 'No debug info (.dbg): build with debug artifacts.'
+          : !dbgPath
+            ? 'This file is not part of the build.'
+            : 'No code at or after this line.';
+        results.push(b);
+        continue;
+      }
+      try {
+        for (const address of found.addresses) {
+          const cp = await session.setCheckpoint(
+            { start: address, op: CpOp.exec },
+            bp.condition || undefined,
+          );
+          ids.push(cp.id);
+          addresses.push(address);
+        }
+        const b = new Breakpoint(true, found.line) as DebugProtocol.Breakpoint;
+        b.instructionReference = `0x${hex4(found.addresses[0] ?? 0)}`;
+        results.push(b);
+      } catch (e) {
+        const b = new Breakpoint(false, bp.line) as DebugProtocol.Breakpoint;
+        b.message = `VICE refused the breakpoint${bp.condition ? ' (check the condition syntax, e.g. A == $10)' : ''}: ${(e as Error).message}`;
+        results.push(b);
+      }
+    }
+    this.sourceCheckpoints.set(key, ids);
+    this.userExec.set(`source:${key}`, addresses);
+    response.body = { breakpoints: results };
+    this.sendResponse(response);
+  }
+
+  /** Addresses for `line`, or the first line with code within the next 20 (comments, labels). */
+  private addressesNear(dbgPath: string, line: number): { line: number; addresses: number[] } | undefined {
+    for (let l = line; l < line + 20; l++) {
+      const ranges = (this.map?.findByLine(dbgPath, l) ?? []).filter((r) => this.isC64(r));
+      if (ranges.length) return { line: l, addresses: [...new Set(ranges.map((r) => r.start))] };
+    }
+    return undefined;
+  }
+
+  protected override async setInstructionBreakpointsRequest(
+    response: DebugProtocol.SetInstructionBreakpointsResponse,
+    args: DebugProtocol.SetInstructionBreakpointsArguments,
+  ): Promise<void> {
+    const session = this.session;
+    if (session)
+      for (const id of this.instructionCheckpoints) await session.deleteCheckpoint(id).catch(() => undefined);
+    this.instructionCheckpoints = [];
+    this.userExec.delete('instructions');
+    const out: DebugProtocol.Breakpoint[] = [];
+    for (const bp of args.breakpoints) {
+      const address = (parseInt(bp.instructionReference, 16) + (bp.offset ?? 0)) & 0xffff;
+      if (!session || Number.isNaN(address)) {
+        out.push({ verified: false });
+        continue;
+      }
+      const cp = await session.setCheckpoint({ start: address, op: CpOp.exec }, bp.condition || undefined);
+      this.instructionCheckpoints.push(cp.id);
+      this.userExec.set('instructions', [...(this.userExec.get('instructions') ?? []), address]);
+      out.push({ verified: true, instructionReference: `0x${hex4(address)}` });
+    }
+    response.body = { breakpoints: out };
+    this.sendResponse(response);
+  }
+
+  protected override dataBreakpointInfoRequest(
+    response: DebugProtocol.DataBreakpointInfoResponse,
+    args: DebugProtocol.DataBreakpointInfoArguments,
+  ): void {
+    // Labels and memory addresses can be watched (VICE store/load checkpoints).
+    const address =
+      args.variablesReference === REGISTERS
+        ? undefined
+        : parseAddressExpression(args.name, this.labelAddress);
+    response.body =
+      address === undefined
+        ? { dataId: null, description: 'Only labels and addresses can be watched.' }
+        : {
+            dataId: `0x${hex4(address)}`,
+            description: `${args.name} ($${hex4(address)})`,
+            accessTypes: ['write', 'read', 'readWrite'],
+            canPersist: true,
+          };
+    this.sendResponse(response);
+  }
+
+  protected override async setDataBreakpointsRequest(
+    response: DebugProtocol.SetDataBreakpointsResponse,
+    args: DebugProtocol.SetDataBreakpointsArguments,
+  ): Promise<void> {
+    const out: DebugProtocol.Breakpoint[] = [];
+    this.userWatches = [];
+    for (const bp of args.breakpoints) {
+      const address = parseInt(bp.dataId, 16);
+      if (Number.isNaN(address)) {
+        out.push({ verified: false });
+        continue;
+      }
+      const op =
+        bp.accessType === 'read'
+          ? CpOp.load
+          : bp.accessType === 'readWrite'
+            ? CpOp.load | CpOp.store
+            : CpOp.store;
+      this.userWatches.push({
+        start: address,
+        end: address,
+        op,
+        condition: bp.condition || undefined,
+        origin: 'data',
+      });
+      out.push(
+        this.armed
+          ? { verified: true }
+          : {
+              verified: true,
+              message: 'Armed when the program starts (the KERNAL would trip it while loading).',
+            },
+      );
+    }
+    if (this.armed) await this.applyWatches();
+    response.body = { breakpoints: out };
+    this.sendResponse(response);
+  }
+
+  /** Replaces every load/store checkpoint with the current directive + user watches. */
+  private async applyWatches(): Promise<void> {
+    const session = this.session;
+    if (!session) return;
+    for (const id of this.watchCheckpoints) await session.deleteCheckpoint(id).catch(() => undefined);
+    this.watchCheckpoints = [];
+    for (const w of [...this.directiveWatches, ...this.userWatches]) {
+      try {
+        const cp = await session.setCheckpoint({ start: w.start, end: w.end, op: w.op }, w.condition);
+        this.watchCheckpoints.push(cp.id);
+      } catch (e) {
+        this.log(`${w.origin} at $${hex4(w.start)} ignored: ${(e as Error).message}\n`, 'stderr');
+      }
+    }
+  }
+
+  /** KickAss `.break` and `.watch` directives (D9). */
+  private async setDirectiveBreakpoints(): Promise<void> {
+    const session = this.session;
+    const info = this.map?.info;
+    if (!session || !info) return;
+    const c64 = new Set(info.segments.filter((s) => !s.dest).map((s) => s.name));
+    const condition = (arg: string): string | undefined => arg.replace(/^"|"$/g, '').trim() || undefined;
+    const breaks = info.breakpoints.filter((x) => c64.has(x.segment));
+    this.userExec.set(
+      'directives',
+      breaks.map((b) => b.address),
+    );
+    for (const b of breaks) {
+      await session
+        .setCheckpoint({ start: b.address, op: CpOp.exec }, condition(b.argument))
+        .catch((e: Error) => this.log(`.break at $${hex4(b.address)} ignored: ${e.message}\n`, 'stderr'));
+    }
+    this.directiveWatches = info.watchpoints
+      .filter((x) => c64.has(x.segment))
+      .map((w) => {
+        const arg = w.argument.toLowerCase();
+        const op = arg.includes('store')
+          ? CpOp.store
+          : arg.includes('load')
+            ? CpOp.load
+            : CpOp.load | CpOp.store;
+        return { start: w.address1, end: w.address2 ?? w.address1, op, origin: '.watch' };
+      });
+  }
+
+  /**
+   * Finds the program entry (BASIC SYS target), stops there silently to arm the watchpoints,
+   * and sets up stopOnEntry.
+   */
+  private async prepareEntry(args: RasterKickLaunchArgs): Promise<void> {
+    const session = this.session!;
+    if (args.stopOnEntry) {
+      const label = args.entry ?? 'start';
+      this.stopOnEntryAt = parseAddressExpression(label, this.labelAddress);
+      if (this.stopOnEntryAt === undefined) {
+        this.log(
+          `stopOnEntry: no label "${label}" in the debug info; set "entry" in launch.json.\n`,
+          'stderr',
+        );
+      }
+    }
+    const sys = basicSysAddress(readFileSync(args.program));
+    if (sys === undefined) {
+      // No BASIC start line: arm now, and stop on entry with a plain temporary breakpoint.
+      this.armed = true;
+      await this.applyWatches();
+      if (this.stopOnEntryAt !== undefined) {
+        await session.setCheckpoint({ start: this.stopOnEntryAt, op: CpOp.exec, temporary: true });
+        this.userExec.set('entry', [this.stopOnEntryAt]);
+      }
+      return;
+    }
+    const cp = await session.setCheckpoint({ start: sys, op: CpOp.exec });
+    this.entry = { address: sys, checkpoint: cp.id };
+    if (this.stopOnEntryAt !== undefined && this.stopOnEntryAt !== sys) {
+      await session.setCheckpoint({ start: this.stopOnEntryAt, op: CpOp.exec, temporary: true });
+      this.userExec.set('entry', [this.stopOnEntryAt]);
+    }
+  }
+
+  /** At the program entry: arm the watchpoints, then stop (if the user wants to) or go on. */
+  private async arm(stop: StopInfo): Promise<void> {
+    const session = this.session!;
+    this.armed = true;
+    const entry = this.entry!;
+    this.entry = undefined;
+    await session.deleteCheckpoint(entry.checkpoint).catch(() => undefined);
+    await this.applyWatches();
+    const userWants =
+      this.stopOnEntryAt === entry.address ||
+      [...this.userExec.values()].some((list) => list.includes(stop.pc));
+    if (userWants) this.reportStop({ pc: stop.pc, reason: 'breakpoint' });
+    else await session.resume();
+  }
+
+  // ── execution ─────────────────────────────────────────────────────────────────────────
+
+  private onStopped(s: StopInfo): void {
+    this.memory = undefined;
+    if (this.driving) return;
+    if (this.entry && s.reason === 'breakpoint' && s.pc === this.entry.address) {
+      void this.arm(s).catch((e: Error) => this.log(`${e.message}\n`, 'stderr'));
+      return;
+    }
+    this.reportStop(s);
+  }
+
+  private reportStop(s: StopInfo): void {
+    let reason = 'pause';
+    let text: string | undefined;
+    if (s.reason === 'breakpoint') {
+      const op = s.checkpoint?.op ?? CpOp.exec;
+      reason = op & CpOp.exec ? 'breakpoint' : 'data breakpoint';
+    } else if (s.reason === 'jam') {
+      reason = 'exception';
+      text = `CPU JAM at $${hex4(s.pc)}: the 6510 hit a KIL opcode (often a jump into data).`;
+    } else if (s.reason === 'step') {
+      reason = 'step';
+    }
+    const e = new StoppedEvent(reason, THREAD, text) as DebugProtocol.StoppedEvent;
+    e.body.allThreadsStopped = true;
+    if (text) e.body.description = text;
+    this.sendEvent(e);
+  }
+
+  /** Runs a step-like operation; its stop (not the session event) is what VS Code sees. */
+  private async drive(
+    response: DebugProtocol.Response,
+    op: (session: ViceSession) => Promise<StopInfo>,
+  ): Promise<void> {
+    const session = this.session;
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    this.driving = true;
+    this.sendResponse(response);
+    try {
+      const stop = await op(session);
+      this.memory = undefined;
+      this.reportStop(stop);
+    } catch (e) {
+      this.log(`${(e as Error).message}\n`, 'stderr');
+    } finally {
+      this.driving = false;
+    }
+  }
+
+  /** Repeats `step` until the source line changes (a macro or pseudo-command is one line). */
+  private async lineStep(session: ViceSession, step: () => Promise<StopInfo>): Promise<StopInfo> {
+    const pc0 = (await session.readRegisters()).PC ?? 0;
+    const from = this.rangeAt(pc0);
+    let stop = await step();
+    for (let i = 0; from && i < 1000 && stop.reason === 'step'; i++) {
+      const now = this.rangeAt(stop.pc);
+      if (!now || now.source.path !== from.source.path || now.line1 !== from.line1) break;
+      stop = await step();
+    }
+    return stop;
+  }
+
+  protected override async continueRequest(response: DebugProtocol.ContinueResponse): Promise<void> {
+    this.memory = undefined;
+    response.body = { allThreadsContinued: true };
+    this.sendResponse(response);
+    await this.session?.resume();
+  }
+
+  protected override async nextRequest(
+    response: DebugProtocol.NextResponse,
+    args: DebugProtocol.NextArguments,
+  ): Promise<void> {
+    await this.drive(response, (s) =>
+      args.granularity === 'instruction' ? s.stepOver() : this.lineStep(s, () => s.stepOver()),
+    );
+  }
+
+  protected override async stepInRequest(
+    response: DebugProtocol.StepInResponse,
+    args: DebugProtocol.StepInArguments,
+  ): Promise<void> {
+    await this.drive(response, (s) =>
+      args.granularity === 'instruction' ? s.stepInstruction() : this.lineStep(s, () => s.stepInstruction()),
+    );
+  }
+
+  protected override async stepOutRequest(response: DebugProtocol.StepOutResponse): Promise<void> {
+    await this.drive(response, (s) => s.stepOut());
+  }
+
+  protected override async pauseRequest(response: DebugProtocol.PauseResponse): Promise<void> {
+    await this.drive(response, (s) => s.pause());
+  }
+
+  // ── state ─────────────────────────────────────────────────────────────────────────────
+
+  protected override threadsRequest(response: DebugProtocol.ThreadsResponse): void {
+    response.body = { threads: [new Thread(THREAD, '6510')] };
+    this.sendResponse(response);
+  }
+
+  /** The whole 64 KiB as the CPU sees it, read once per stop. */
+  private async mem(): Promise<Buffer> {
+    if (!this.memory) this.memory = await this.session!.readMemory(0, 0x10000, 'cpu');
+    return this.memory;
+  }
+
+  protected override async stackTraceRequest(response: DebugProtocol.StackTraceResponse): Promise<void> {
+    const session = this.session;
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    try {
+      const regs = await session.readRegisters();
+      const m = await this.mem();
+      const read = (a: number): number => m[a & 0xffff] ?? 0;
+      const pcs = [regs.PC ?? 0, ...callStackFromStack(regs.SP ?? 0xff, read)];
+      const frames = pcs.map((pc, i) => {
+        const r = this.rangeAt(pc);
+        const name = this.symbolFor(pc) ?? `$${hex4(pc)}`;
+        const f = new StackFrame(
+          i,
+          i === 0 ? name : `${name} (from stack)`,
+          r && this.sourceOf(r),
+          r?.line1,
+          r?.col1,
+        );
+        (f as DebugProtocol.StackFrame).instructionPointerReference = `0x${hex4(pc)}`;
+        if (!r) (f as DebugProtocol.StackFrame).presentationHint = 'subtle';
+        return f;
+      });
+      response.body = { stackFrames: frames, totalFrames: frames.length };
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  protected override scopesRequest(response: DebugProtocol.ScopesResponse): void {
+    response.body = {
+      scopes: [
+        new Scope('Registers', REGISTERS, false),
+        new Scope('Labels', LABELS, false),
+        new Scope('Hardware', HARDWARE, true),
+      ],
+    };
+    this.sendResponse(response);
+  }
+
+  protected override async variablesRequest(
+    response: DebugProtocol.VariablesResponse,
+    args: DebugProtocol.VariablesArguments,
+  ): Promise<void> {
+    const session = this.session;
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    try {
+      const variables: DebugProtocol.Variable[] = [];
+      if (args.variablesReference === REGISTERS) {
+        const r = await session.readRegisters();
+        for (const name of ['PC', 'A', 'X', 'Y', 'SP']) {
+          const v = r[name];
+          if (v === undefined) continue;
+          const wide = name === 'PC';
+          variables.push({
+            name,
+            value: wide ? `$${hex4(v)}` : `$${hex2(v)}  (${v})`,
+            type: wide ? 'word' : 'byte',
+            variablesReference: 0,
+            ...(wide ? { memoryReference: `0x${hex4(v)}` } : {}),
+          });
+        }
+        if (r.FL !== undefined)
+          variables.push({ name: 'Flags', value: formatFlags(r.FL), variablesReference: 0 });
+        if (r.LIN !== undefined)
+          variables.push({ name: 'Raster line', value: String(r.LIN), variablesReference: 0 });
+        if (r.CYC !== undefined)
+          variables.push({ name: 'Cycle', value: String(r.CYC), variablesReference: 0 });
+      } else if (args.variablesReference === LABELS) {
+        const m = await this.mem();
+        for (const l of [...this.c64Labels].sort((a, b) => a.address - b.address)) {
+          const b = m[l.address] ?? 0;
+          variables.push({
+            name: l.name,
+            value: `$${hex4(l.address)}: $${hex2(b)}  (${b})`,
+            type: 'label',
+            variablesReference: 0,
+            memoryReference: `0x${hex4(l.address)}`,
+            evaluateName: l.name,
+          });
+        }
+      } else if (args.variablesReference === HARDWARE) {
+        const m = await this.mem();
+        for (const [name, address] of HARDWARE_REGS) {
+          const b = m[address] ?? 0;
+          variables.push({
+            name,
+            value: `$${hex2(b)}  %${b.toString(2).padStart(8, '0')}`,
+            variablesReference: 0,
+            memoryReference: `0x${hex4(address)}`,
+          });
+        }
+      }
+      response.body = { variables };
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  protected override async setVariableRequest(
+    response: DebugProtocol.SetVariableResponse,
+    args: DebugProtocol.SetVariableArguments,
+  ): Promise<void> {
+    const session = this.session;
+    const value = parseAddressExpression(args.value, () => undefined);
+    if (!session || value === undefined) {
+      return this.sendErrorResponse(response, 4, 'Enter a number: $ff, 0xff or 255.');
+    }
+    try {
+      if (args.variablesReference === REGISTERS) {
+        const reg = args.name === 'Flags' ? 'FL' : args.name;
+        await session.writeRegister(reg, value);
+        response.body = { value: reg === 'PC' ? `$${hex4(value)}` : `$${hex2(value)}  (${value})` };
+      } else {
+        const address =
+          args.variablesReference === LABELS
+            ? this.labelAddress(args.name)
+            : HARDWARE_REGS.find(([n]) => n === args.name)?.[1];
+        if (address === undefined) return this.sendErrorResponse(response, 4, `Unknown ${args.name}`);
+        await session.writeMemory(address, Buffer.from([value & 0xff]));
+        this.memory = undefined;
+        response.body = { value: `$${hex2(value & 0xff)}  (${value & 0xff})` };
+      }
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  protected override async evaluateRequest(
+    response: DebugProtocol.EvaluateResponse,
+    args: DebugProtocol.EvaluateArguments,
+  ): Promise<void> {
+    const session = this.session;
+    const expr = args.expression.trim();
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    try {
+      const regs = await session.readRegisters();
+      const reg = Object.keys(regs).find((k) => k.toLowerCase() === expr.toLowerCase());
+      if (reg) {
+        const v = regs[reg] ?? 0;
+        response.body = { result: `$${v > 0xff ? hex4(v) : hex2(v)}  (${v})`, variablesReference: 0 };
+        return this.sendResponse(response);
+      }
+      const address = parseAddressExpression(expr, this.labelAddress);
+      if (address === undefined) {
+        // Mnemonics and directives under the mouse are not expressions.
+        return this.sendErrorResponse(response, 5, `Unknown symbol ${expr}`, undefined, undefined);
+      }
+      const m = await this.mem();
+      const lo = m[address] ?? 0;
+      const hi = m[(address + 1) & 0xffff] ?? 0;
+      response.body = {
+        result: `$${hex4(address)}: $${hex2(lo)} (${lo}), word $${hex4(lo | (hi << 8))}`,
+        variablesReference: 0,
+        memoryReference: `0x${hex4(address)}`,
+      };
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  // ── memory and disassembly ────────────────────────────────────────────────────────────
+
+  protected override async readMemoryRequest(
+    response: DebugProtocol.ReadMemoryResponse,
+    args: DebugProtocol.ReadMemoryArguments,
+  ): Promise<void> {
+    const start = parseInt(args.memoryReference, 16) + (args.offset ?? 0);
+    if (Number.isNaN(start) || start < 0 || start > 0xffff) {
+      response.body = { address: args.memoryReference, unreadableBytes: args.count };
+      return this.sendResponse(response);
+    }
+    const count = Math.min(args.count, 0x10000 - start);
+    try {
+      const m = await this.mem();
+      response.body = {
+        address: `0x${hex4(start)}`,
+        data: m.subarray(start, start + count).toString('base64'),
+        unreadableBytes: args.count - count,
+      };
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  protected override async writeMemoryRequest(
+    response: DebugProtocol.WriteMemoryResponse,
+    args: DebugProtocol.WriteMemoryArguments,
+  ): Promise<void> {
+    const start = parseInt(args.memoryReference, 16) + (args.offset ?? 0);
+    const data = Buffer.from(args.data, 'base64').subarray(0, Math.max(0, 0x10000 - start));
+    try {
+      await this.session?.writeMemory(start, data);
+      this.memory = undefined;
+      response.body = { bytesWritten: data.length };
+      this.sendResponse(response);
+      this.sendEvent({
+        event: 'memory',
+        seq: 0,
+        type: 'event',
+        body: { memoryReference: args.memoryReference, offset: args.offset ?? 0, count: data.length },
+      } as DebugProtocol.MemoryEvent);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  protected override async disassembleRequest(
+    response: DebugProtocol.DisassembleResponse,
+    args: DebugProtocol.DisassembleArguments,
+  ): Promise<void> {
+    try {
+      const m = await this.mem();
+      const read = (a: number): number => m[a & 0xffff] ?? 0;
+      const base = (parseInt(args.memoryReference, 16) + (args.offset ?? 0)) & 0xffff;
+      const offset = args.instructionOffset ?? 0;
+      const starts = this.instructionStarts(base, offset, args.instructionCount, read);
+      const instructions: DebugProtocol.DisassembledInstruction[] = starts.map((address) => {
+        if (address < 0 || address > 0xffff) {
+          return {
+            address: `0x${hex4(Math.max(0, Math.min(address, 0xffff)))}`,
+            instruction: '',
+            presentationHint: 'invalid',
+          };
+        }
+        const ins = decode(address, read);
+        const r = this.rangeAt(address);
+        const target = ins.target !== undefined ? this.symbolFor(ins.target) : undefined;
+        const d: DebugProtocol.DisassembledInstruction = {
+          address: `0x${hex4(address)}`,
+          instructionBytes: ins.bytes.map(hex2).join(' '),
+          instruction: target && !target.includes('+') ? `${ins.text}  ; ${target}` : ins.text,
+        };
+        const symbol = this.c64Labels.find((l) => l.address === address)?.name;
+        if (symbol) d.symbol = symbol;
+        if (r && r.start === address) {
+          const src = this.sourceOf(r);
+          if (src) {
+            d.location = src;
+            d.line = r.line1;
+            d.column = r.col1;
+          }
+        }
+        return d;
+      });
+      response.body = { instructions };
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  /**
+   * Addresses of `count` instructions starting `offset` instructions from `base`. 6502
+   * instructions vary in length, so going backwards uses the source map's statement starts
+   * where there are any, and otherwise decodes forward from candidate starts until one lands
+   * exactly on `base`.
+   */
+  private instructionStarts(
+    base: number,
+    offset: number,
+    count: number,
+    read: (a: number) => number,
+  ): number[] {
+    const before: number[] = [];
+    if (offset < 0) {
+      const need = -offset;
+      let found: number[] | undefined;
+      for (let back = need * 3; back >= need && !found; back--) {
+        const seq: number[] = [];
+        let at = base - back;
+        while (at < base) {
+          seq.push(at);
+          at += decode(at & 0xffff, read).opcode.length;
+        }
+        if (at === base && seq.length >= need) found = seq.slice(-need);
+      }
+      before.push(...(found ?? Array.from({ length: need }, (_, i) => base - need + i)));
+    }
+    const out = [...before];
+    let at = base;
+    if (offset > 0) for (let i = 0; i < offset; i++) at += decode(at & 0xffff, read).opcode.length;
+    while (out.length < count) {
+      out.push(at);
+      at += at >= 0 && at <= 0xffff ? decode(at, read).opcode.length : 1;
+    }
+    return out.slice(0, count);
+  }
+}

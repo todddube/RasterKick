@@ -1,0 +1,77 @@
+# Debugging in VICE
+
+Press **F5** in a Kick Assembler file. RasterKick builds the project, starts VICE with its binary monitor, sets your breakpoints, then loads and runs the program. You need no `launch.json` for this.
+
+If the build fails, nothing starts and you are offered the Problems panel.
+
+## Breakpoints
+
+| Kind                         | How                                                                                                                                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Line                         | Click in the gutter. A breakpoint on a label, comment or blank line moves to the next line with code. A line that a macro expands into several places stops at each.                                      |
+| Conditional                  | Right-click a breakpoint → **Edit Condition**. The condition is a VICE monitor expression, for example `A == $10`, `X > 5`, `RL == $80` (raster line $80) or `@io:$d020 == $02` (a byte in the I/O bank). |
+| `.break` in source           | Kick Assembler's `.break` directive stops there; `.break "A == $10"` with a condition. Turn this off with `"useDirectives": false`.                                                                       |
+| `.watch` in source           | `.watch $d021`, `.watch $0400,$07e7,"store"`: stops on a read or write.                                                                                                                                   |
+| Data breakpoint (watchpoint) | In **Variables → Labels**, right-click a label → **Break on Value Change** (also **Break on Value Read** / **Access**).                                                                                   |
+| Instruction                  | In the **Disassembly** view, click the gutter.                                                                                                                                                            |
+
+Watchpoints (`.watch` and data breakpoints) are armed when your program starts, at the address its BASIC `SYS` line jumps to. Otherwise the KERNAL's boot and load, which write `$D020`, `$D021` and screen memory, would trip them.
+
+## Stepping
+
+| Button        | What it does                                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Step Over** | Runs to the next source line, over `jsr`. A line that assembles to several instructions (a macro, a pseudo-command) is one step. |
+| **Step Into** | Runs to the next source line, into `jsr`.                                                                                        |
+| **Step Out**  | Runs until the current subroutine returns (`rts` / `rti`).                                                                       |
+| **Pause**     | Stops wherever the CPU is.                                                                                                       |
+
+In the **Disassembly** view (right-click in the editor → **Open Disassembly View**), the step buttons step one instruction at a time.
+
+## What you can see
+
+- **Call stack:** the current routine, named after the nearest label (`outer+2`). The callers marked _(from stack)_ come from return addresses on the 6510 stack. The CPU keeps no record of calls, so data pushed with `pha` can occasionally show up as an extra frame.
+- **Variables:**
+  - **Registers:** PC, A, X, Y, SP, the flags (`NV-BDIZC`, set flags in capitals), the raster line and cycle. Double-click a register to change it.
+  - **Labels:** every label in your program, with its address and the byte stored there. Double-click one to change the byte.
+  - **Hardware:** `$01`, VIC-II registers and the CIA 2 VIC bank. These are read without side effects.
+- **Memory:** click the binary icon next to a register or label to open it in the hex editor. Edits are written to the C64.
+- **Hover:** hover a label in the editor to see its address and value.
+- **Debug Console:** type a label, a register or an address (`$d020`) to see its value.
+
+A **CPU JAM** (the 6510 hit a KIL opcode, often after jumping into data) stops the debugger as an exception, at the address where it happened.
+
+## launch.json
+
+You only need one for non-default options. **Run → Add Configuration… → RasterKick** adds:
+
+```jsonc
+{
+  "type": "rasterkick",
+  "request": "launch",
+  "name": "Debug in VICE",
+  "stopOnEntry": false,
+}
+```
+
+| Option          | Default           | Meaning                                                                                   |
+| --------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| `main`          | the active editor | Any `.asm` file of the project to build and debug.                                        |
+| `build`         | `true`            | Build before debugging. `false` uses the last build.                                      |
+| `program`       |                   | Debug this `.prg` instead of building. Add `debugInfo` (its `.dbg`) for source debugging. |
+| `stopOnEntry`   | `false`           | Stop at `entry` when the program starts.                                                  |
+| `entry`         | `start`           | Label or `$address` for `stopOnEntry`.                                                    |
+| `useDirectives` | `true`            | Use `.break` and `.watch` from the source.                                                |
+| `video`         | from the project  | `ntsc` or `pal`.                                                                          |
+| `viceArgs`      | `[]`              | Extra VICE arguments, after `rasterkick.vice.args`.                                       |
+
+Settings that apply: `rasterkick.vice.path`, `rasterkick.vice.args`, `rasterkick.vice.warpOnLoad`, `rasterkick.video.standard`, `rasterkick.debug.trace` (logs every VICE monitor message to the Debug Console, useful in a bug report).
+
+Source-level debugging needs the `.dbg` file, which RasterKick builds by default (`rasterkick.build.debugArtifacts`).
+
+## Not yet
+
+- Debugging in RetroDebugger (M3). F5 uses VICE even when `rasterkick.debug.backend` is `retrodebugger`.
+- Attaching to a VICE you started yourself.
+- Stepping through 1541 drive code (`.segment … dest="DISKDRIVE"`).
+- A dedicated raster-line breakpoint (planned). Until then, add the condition `RL == $80` to a line breakpoint in your raster loop or interrupt.

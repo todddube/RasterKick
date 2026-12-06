@@ -14,6 +14,7 @@ import {
   memoryGetBody,
   parseBanksAvailable,
   parseCheckpoint,
+  parseMemory,
   parseRegisters,
   parseRegistersAvailable,
   parseViceInfo,
@@ -61,6 +62,12 @@ describe('protocol codec', () => {
       [0x62, EVENT],
     ]);
     expect(frames[1]?.body.readUInt16LE(0)).toBe(0x0810);
+  });
+
+  it('reads a full 64 KiB memory reply (its u16 length says 0)', () => {
+    const body = Buffer.concat([Buffer.from([0, 0]), Buffer.alloc(0x10000, 0xea)]);
+    expect(parseMemory(body)).toHaveLength(0x10000);
+    expect([...parseMemory(Buffer.from('0300186902', 'hex'))]).toEqual([0x18, 0x69, 0x02]);
   });
 
   it('parses responses from real VICE 3.10 bytes', () => {

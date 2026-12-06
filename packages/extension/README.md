@@ -4,7 +4,7 @@
 
 Build Commodore 64 programs with Kick Assembler, see errors where they are, and run them in VICE or RetroDebugger with one key. NTSC first. Works with the AI agent you already use.
 
-> **Preview.** Build, run, Setup and AI tools work today. The language server (go to definition, rename, completion) and the VS Code debugger for VICE are in development. [Roadmap](https://github.com/todddube/RasterKick/blob/main/spec/03-roadmap.md).
+> **Preview.** Build, run, Setup, AI tools and debugging in VICE (F5) work today. The language server (go to definition, rename, completion) is in development. [Roadmap](https://github.com/todddube/RasterKick/blob/main/spec/03-roadmap.md).
 
 ## Features
 
@@ -12,6 +12,7 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 - **Run** (Ctrl+F5) in **VICE**, **RetroDebugger** or your own command, switched from the status bar (`▶ VICE · NTSC`).
   - VICE starts with your labels in the monitor, and running again replaces its window instead of opening another.
   - RetroDebugger reloads into the open window, with your source (`.dbg`) and your breakpoints.
+- **Debug** (F5) in VICE: gutter and conditional breakpoints, `.break` / `.watch`, watchpoints on labels, step over / into / out by source line, registers, labels, VIC-II registers, memory in the hex editor, and a disassembly view.
 - **NTSC first:** 17095 cycles per frame by default; switch to PAL per project.
 - **Setup panel** (_RasterKick: Open Setup_): every path and option on one page, with auto-detect, live version checks and per-OS paths for synced settings. Import your settings from `kickass-c64`, `kickassembler`, `kickass-studio`, `x16-kickAss` or `vs64`.
 - **Doctor:** finds every tool, shows versions, and fixes what is missing, including macOS Gatekeeper blocks.
@@ -33,6 +34,7 @@ The guides are included in the extension (**RasterKick: Open Documentation**) an
 - [Getting started](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/getting-started.md)
 - [Settings](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md): every setting, per-OS paths, `rasterkick.json`, where tools are found
 - [Running](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/running.md): VICE, RetroDebugger, custom commands, NTSC/PAL
+- [Debugging](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/debugging.md): F5 in VICE, breakpoints, stepping, memory
 - [AI agents](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/ai-agents.md): MCP tools, connecting your agent, ✨ Fix
 - [Troubleshooting](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/troubleshooting.md)
 

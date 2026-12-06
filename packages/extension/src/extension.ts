@@ -8,6 +8,11 @@ import { configureAgents, stableMcpScript } from './ai/agents';
 import { BridgeServer } from './ai/bridgeServer';
 import { FixWithAgentProvider, fixWithAgent } from './ai/fixWithAgent';
 import { BuildService } from './build';
+import {
+  DEBUG_TYPE,
+  RasterKickDebugAdapterFactory,
+  RasterKickDebugConfigurationProvider,
+} from './debug/debugProvider';
 import { settings } from './config';
 import { openDocs } from './docs';
 import { chooseToolPath, runDoctor } from './doctor';
@@ -57,6 +62,11 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     runs,
     statusBar,
     vscode.tasks.registerTaskProvider(RasterKickTaskProvider.type, new RasterKickTaskProvider(builds)),
+    vscode.debug.registerDebugConfigurationProvider(
+      DEBUG_TYPE,
+      new RasterKickDebugConfigurationProvider(builds, toolchain),
+    ),
+    vscode.debug.registerDebugAdapterDescriptorFactory(DEBUG_TYPE, new RasterKickDebugAdapterFactory()),
 
     command('rasterkick.build', async () => {
       const project = resolveProject();

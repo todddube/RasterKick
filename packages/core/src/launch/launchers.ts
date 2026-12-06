@@ -13,6 +13,7 @@ const AUTOSTART_MODE: Record<AutostartMode, string> = { virtualfs: '0', inject: 
 
 export interface ViceRunRequest {
   readonly x64sc: string;
+  /** Program to autostart. Empty: start VICE without one (the debugger autostarts over the monitor). */
   readonly prg: string;
   readonly video: VideoStandard;
   readonly autostartMode: AutostartMode;
@@ -43,7 +44,7 @@ export function viceArgs(req: ViceRunRequest): string[] {
     );
   }
   args.push(...(req.extraArgs ?? []));
-  args.push('-autostart', req.prg);
+  if (req.prg) args.push('-autostart', req.prg);
   return args;
 }
 

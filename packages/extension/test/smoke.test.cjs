@@ -198,6 +198,63 @@ suite('RasterKick run (opt-in, launches emulators)', function () {
     },
   );
 
+  (enabled ? test : test.skip)(
+    'F5 builds, stops at a gutter breakpoint and at .break, then stops VICE',
+    async () => {
+      const doc = await open('hello.asm');
+      const bp = new vscode.SourceBreakpoint(new vscode.Location(doc.uri, new vscode.Position(3, 0))); // lda #0
+      vscode.debug.addBreakpoints([bp]);
+      // DAP traffic, printed when an assertion fails.
+      const trace = [];
+      const tracker = vscode.debug.registerDebugAdapterTrackerFactory('rasterkick', {
+        createDebugAdapterTracker: () => ({
+          onWillReceiveMessage: (m) =>
+            trace.push(`-> ${m.command} ${JSON.stringify(m.arguments ?? {}).slice(0, 200)}`),
+          onDidSendMessage: (m) =>
+            trace.push(
+              `<- ${m.command ?? m.event} ${JSON.stringify(m.body ?? m.message ?? {}).slice(0, 200)}`,
+            ),
+          onError: (e) => trace.push(`error ${e.message}`),
+        }),
+      });
+      const stopCount = () => trace.filter((t) => t.startsWith('<- stopped')).length;
+      const topLine = async () => {
+        const st = await vscode.debug.activeDebugSession.customRequest('stackTrace', { threadId: 1 });
+        return st.stackFrames[0].line;
+      };
+      try {
+        assert.ok(
+          await vscode.debug.startDebugging(undefined, {
+            type: 'rasterkick',
+            request: 'launch',
+            name: 'smoke',
+          }),
+        );
+        assert.ok(
+          await waitFor(() => stopCount() >= 1, 30000),
+          `did not stop at the breakpoint:\n${trace.join('\n')}`,
+        );
+        assert.strictEqual(await topLine(), 4);
+        const before = stopCount();
+        await vscode.commands.executeCommand('workbench.action.debug.continue');
+        assert.ok(
+          await waitFor(() => stopCount() > before, 15000),
+          `did not stop at .break:\n${trace.join('\n')}`,
+        );
+        assert.strictEqual(await topLine(), 9); // jmp loop, after the .break directive
+        assert.ok(pids('x64sc .*-binarymonitor').length > 0, 'no VICE with the binary monitor');
+      } finally {
+        tracker.dispose();
+        vscode.debug.removeBreakpoints([bp]);
+        await vscode.debug.stopDebugging();
+      }
+      assert.ok(
+        await waitFor(() => pids('x64sc .*-binarymonitor').length === 0),
+        'VICE still running after stop',
+      );
+    },
+  );
+
   (enabled ? test : test.skip)('Build and Run in RetroDebugger passes -prg and -debuginfo', async () => {
     const before = new Set(pids('Retro Debugger'));
     await open('hello.asm');

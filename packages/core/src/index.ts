@@ -16,3 +16,4 @@ export * from './vice/protocol';
 export * from './vice/monitor';
 export * from './vice/session';
 export * from './vice/port';
+export * from './c64/opcodes';

@@ -2,6 +2,16 @@
 
 ## 0.0.1 (unreleased)
 
+### Debugging in VICE (M2)
+
+- **F5** builds the project and debugs it in VICE over the binary monitor. No launch.json needed.
+- Breakpoints: gutter, conditional (VICE expressions such as `A == $10`, `RL == $80`), `.break` / `.watch` directives, data breakpoints on labels and addresses, and instruction breakpoints in the Disassembly view. Watchpoints arm at the program's `SYS` entry, so the KERNAL's boot doesn't trip them.
+- Stepping by source line (a macro is one step) or by instruction in the Disassembly view; Step Out; Pause.
+- Call stack named after labels, with callers recovered from the 6510 stack.
+- Variables: registers (editable), flags, raster line and cycle, every label with its byte, VIC-II/CIA registers. Memory opens in the hex editor; hover and the Debug Console evaluate labels, registers and addresses.
+- A CPU JAM stops the debugger as an exception.
+- New guide: [Debugging](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/debugging.md). New setting `rasterkick.debug.trace`.
+
 ### Documentation
 
 - User guides included in the extension and on GitHub: getting started, settings, running, AI agents, troubleshooting. **RasterKick: Open Documentation** opens them; also in the status bar menu and the Setup panel (**Settings guide**).

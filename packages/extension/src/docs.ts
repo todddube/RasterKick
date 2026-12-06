@@ -16,6 +16,11 @@ export const DOCS: readonly { file: string; label: string; detail: string }[] = 
     detail: 'VICE, RetroDebugger, custom command, status bar, NTSC/PAL',
   },
   {
+    file: 'debugging.md',
+    label: 'Debugging',
+    detail: 'F5 in VICE: breakpoints, .break/.watch, stepping, registers, memory, disassembly',
+  },
+  {
     file: 'ai-agents.md',
     label: 'AI agents',
     detail: 'MCP tools, connecting Claude Code / Copilot / others, ✨ Fix',
