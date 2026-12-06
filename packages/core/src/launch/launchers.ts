@@ -22,6 +22,8 @@ export interface ViceRunRequest {
   /** Monitor command file (labels) to preload. */
   readonly monCommands?: string;
   readonly logFile?: string;
+  /** Debugging: open the binary monitor on 127.0.0.1:<port> and turn the text monitor off. */
+  readonly binaryMonitorPort?: number;
   readonly extraArgs?: readonly string[];
 }
 
@@ -31,6 +33,15 @@ export function viceArgs(req: ViceRunRequest): string[] {
   args.push('-jamaction', String(req.jamAction));
   if (req.monCommands) args.push('-moncommands', req.monCommands);
   if (req.logFile) args.push('-logfile', req.logFile);
+  if (req.binaryMonitorPort !== undefined) {
+    // +remotemonitor: the text monitor's port (6510) also clashes with the -mcpserver VICE fork.
+    args.push(
+      '-binarymonitor',
+      '-binarymonitoraddress',
+      `ip4://127.0.0.1:${req.binaryMonitorPort}`,
+      '+remotemonitor',
+    );
+  }
   args.push(...(req.extraArgs ?? []));
   args.push('-autostart', req.prg);
   return args;

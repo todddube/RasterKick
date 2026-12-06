@@ -12,3 +12,7 @@ export * from './launch/launchers';
 export * from './launch/process';
 export * from './ai/bridge';
 export * from './ai/reports';
+export * from './vice/protocol';
+export * from './vice/monitor';
+export * from './vice/session';
+export * from './vice/port';

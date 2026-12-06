@@ -26,6 +26,9 @@ Events: `62` stopped(PC), `63` resumed, `61` JAM, plus `11` checkpoint and `31` 
 
 - **Any command while running stops the machine.** VICE pushes `31` then `62`; you must send `aa` to resume. The debug adapter must treat "read memory while running" as pause→read→resume, or only allow reads while stopped.
 - Checkpoint hit order: `63 → 11 → 31 → 62`. Step over: `ack → 63 → 31 → 62`.
+- **Acks and events are not ordered relative to each other** [verified 2026-12-06]. The `aa` (exit) ack arrives ~1 ms _before_ VICE really leaves the monitor and sends `63`. A command sent in that window is handled first and VICE then resumes anyway. So: serialise commands, wait for `63` after `aa`, and take running/stopped state from the event stream (`62`/`61` stopped, `63` resumed), never from acks.
+- **Temporary checkpoints race with exit** [verified 2026-12-06]. A temporary checkpoint hit before the `aa` ack is followed by a second `63`: VICE resumes past it. `ViceSession` therefore sets normal checkpoints and deletes "temporary" ones itself on their first hit.
+- Checkpoint set (`12`) answers with a `11` checkpoint-info frame, not `12`. Checkpoint list (`14`) sends one `11` per checkpoint, then `14`.
 - `84` display returned 136,781 bytes (full borders, 8-bit indexed).
 - Version 3.10.0.0, 10 registers, banks: default/cpu/ram/rom/io/cart.
 - Clients must ignore unknown trailing bytes: fields get appended without an API bump.
