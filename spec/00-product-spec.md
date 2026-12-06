@@ -72,16 +72,16 @@ Each feature has an id, a priority, and the milestone it ships in.
 
 ### C. Language (LSP)
 
-| ID  | Feature                                                                                                                                            | P     | M                                          |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------ |
-| C1  | Syntax highlighting: a new TextMate grammar for KickAss 5.x, including illegal opcodes and the 65c02 variants KickAss supports                     | P0    | M1                                         |
-| C2  | On-type diagnostics via KickAss `-noeval -replacefile -asminfo errors                                                                              | files | syntax -nooutput` (debounced, cancellable) | P0  | M2  |
-| C3  | Own incremental parser: labels, `{}` scopes, `.namespace`, `.const`/`.var`, `.macro`, `.function`, `.pseudocommand`, `#import`/`#importonce` graph | P0    | M2                                         |
-| C4  | Go to definition, find references, **rename** (scope-aware, across imports), document/workspace symbols, outline                                   | P0    | M2                                         |
-| C5  | Completion (mnemonics, directives from `asminfo [directives]`, library functions, symbols in scope) and signature help for macros/functions        | P1    | M2                                         |
-| C6  | Hover: opcode (cycles, flags, illegal), VIC/SID/CIA register docs, label address (from the last `.dbg`), number base conversions                   | P1    | M2                                         |
-| C7  | Semantic tokens from `asminfo [syntax]`                                                                                                            | P2    | M2                                         |
-| C8  | Alternative engine: use `kickass_ls` (Go, Apache-2.0) as a sidecar when `rasterkick.language.engine = "kickass_ls"`                                | P3    | later                                      |
+| ID  | Feature                                                                                                                                            | P   | M     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- |
+| C1  | Syntax highlighting: a new TextMate grammar for KickAss 5.x, including illegal opcodes and the 65c02 variants KickAss supports                     | P0  | M1    |
+| C2  | On-type diagnostics via KickAss `-noeval -replacefile -asminfo errors\|files\|syntax -nooutput` (debounced, cancellable)                           | P0  | M2    |
+| C3  | Own incremental parser: labels, `{}` scopes, `.namespace`, `.const`/`.var`, `.macro`, `.function`, `.pseudocommand`, `#import`/`#importonce` graph | P0  | M2    |
+| C4  | Go to definition, find references, **rename** (scope-aware, across imports), document/workspace symbols, outline                                   | P0  | M2    |
+| C5  | Completion (mnemonics, directives from `asminfo [directives]`, library functions, symbols in scope) and signature help for macros/functions        | P1  | M2    |
+| C6  | Hover: opcode (cycles, flags, illegal), VIC/SID/CIA register docs, label address (from the last `.dbg`), number base conversions                   | P1  | M2    |
+| C7  | Semantic tokens from `asminfo [syntax]`                                                                                                            | P2  | M2    |
+| C8  | Alternative engine: use `kickass_ls` (Go, Apache-2.0) as a sidecar when `rasterkick.language.engine = "kickass_ls"`                                | P3  | later |
 
 ### D. Run and debug (the core)
 
