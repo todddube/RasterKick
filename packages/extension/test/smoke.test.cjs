@@ -45,9 +45,34 @@ suite('RasterKick smoke', () => {
       'rasterkick.createProjectFile',
       'rasterkick.menu',
       'rasterkick.openSetup',
+      'rasterkick.openDocs',
     ]) {
       assert.ok(commands.includes(id), `missing command ${id}`);
     }
+  });
+
+  test('ships the docs and walkthrough media it references', () => {
+    const ext = vscode.extensions.getExtension(EXTENSION_ID);
+    const files = [
+      'getting-started.md',
+      'settings.md',
+      'running.md',
+      'ai-agents.md',
+      'troubleshooting.md',
+    ].map((f) => `docs/${f}`);
+    for (const w of ext.packageJSON.contributes.walkthroughs) {
+      for (const step of w.steps) files.push(step.media.markdown);
+    }
+    for (const f of files) assert.ok(fs.existsSync(path.join(ext.extensionPath, f)), `missing ${f}`);
+  });
+
+  test('Open Documentation shows a bundled guide in the Markdown preview', async () => {
+    await vscode.commands.executeCommand('rasterkick.openDocs', 'settings.md');
+    const deadline = Date.now() + 5000;
+    const found = () =>
+      vscode.window.tabGroups.all.flatMap((g) => g.tabs).some((t) => t.label.includes('settings.md'));
+    while (!found() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(found(), 'no preview tab for settings.md');
   });
 
   test('provides the "RasterKick: build" task', async () => {

@@ -146,6 +146,7 @@ function render(): void {
       <vscode-button data-action="command" data-id="rasterkick.importSettings" icon="cloud-download" secondary>Import from other C64 extensions</vscode-button>
       <vscode-button data-action="command" data-id="rasterkick.doctor" icon="pulse" secondary>Doctor</vscode-button>
       <vscode-button data-action="command" data-id="workbench.action.openSettings" data-args='["@ext:retrodub.rasterkick"]' icon="json" secondary>All settings</vscode-button>
+      <vscode-button data-action="command" data-id="rasterkick.openDocs" data-args='["settings.md"]' icon="book" secondary>Settings guide</vscode-button>
     </div>
     <div class="scope">
       <span class="muted">Save changes to:</span>

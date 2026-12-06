@@ -135,13 +135,19 @@
       },
       {
         "command": "rasterkick.configureAgents",
-        "title": "Connect an AI Agent (MCP)\u2026",
+        "title": "Connect an AI Agent (MCP)…",
         "category": "RasterKick"
       },
       {
         "command": "rasterkick.showAgentLog",
         "title": "Show Agent Tool Log",
         "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.openDocs",
+        "title": "Open Documentation",
+        "category": "RasterKick",
+        "icon": "$(book)"
       }
     ],
     "configuration": {
@@ -155,7 +161,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 1,
-          "markdownDescription": "Java executable for Kick Assembler (Java 8+). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "Java executable for Kick Assembler (Java 8+). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [where tools are found](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#where-tools-are-found) and [per-OS paths](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#one-path-per-operating-system).",
           "properties": {
             "osx": {
               "type": "string"
@@ -177,7 +183,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 2,
-          "markdownDescription": "Path to `KickAss.jar`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "Path to `KickAss.jar`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [where tools are found](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#where-tools-are-found) and [per-OS paths](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#one-path-per-operating-system).",
           "properties": {
             "osx": {
               "type": "string"
@@ -198,7 +204,7 @@
           },
           "default": [],
           "order": 3,
-          "markdownDescription": "Extra jars (Kick Assembler plugins) added to the class path."
+          "markdownDescription": "Extra jars (Kick Assembler plugins) added to the class path. Build options: [Settings guide](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#build). A project's `rasterkick.json` can add more: [project file](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#project-file-rasterkickjson)."
         },
         "rasterkick.kickass.args": {
           "type": "array",
@@ -255,7 +261,7 @@
           ],
           "default": "ntsc",
           "order": 20,
-          "markdownDescription": "Video standard for running and timing tools. NTSC first: its 17095-cycle frame is the tighter budget. A project's `rasterkick.json` `video` overrides this."
+          "markdownDescription": "Video standard for running and timing tools. NTSC first: its 17095-cycle frame is the tighter budget. A project's `rasterkick.json` `video` overrides this. [Run and video](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#run-and-video)."
         },
         "rasterkick.run.target": {
           "type": "string",
@@ -266,7 +272,7 @@
           ],
           "default": "vice",
           "order": 21,
-          "markdownDescription": "What **Run** (Ctrl+F5) uses.",
+          "markdownDescription": "What **Run** (Ctrl+F5) uses. See [Running](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/running.md).",
           "enumDescriptions": [
             "VICE (x64sc).",
             "RetroDebugger (source view from the .dbg file).",
@@ -291,7 +297,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 30,
-          "markdownDescription": "VICE emulator (`x64sc`). On macOS pick the `bin/x64sc` wrapper or `VICE.app`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "VICE emulator (`x64sc`). On macOS pick the `bin/x64sc` wrapper or `VICE.app`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [where tools are found](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#where-tools-are-found) and [per-OS paths](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#one-path-per-operating-system).",
           "properties": {
             "osx": {
               "type": "string"
@@ -312,7 +318,7 @@
           },
           "default": [],
           "order": 31,
-          "markdownDescription": "Extra VICE arguments, added before the program."
+          "markdownDescription": "Extra VICE arguments, added before the program. VICE options: [Settings guide](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#vice)."
         },
         "rasterkick.vice.autostartMode": {
           "type": "string",
@@ -373,7 +379,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 40,
-          "markdownDescription": "RetroDebugger executable. On macOS pick `Retro Debugger.app`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "RetroDebugger executable. On macOS pick `Retro Debugger.app`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [where tools are found](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#where-tools-are-found) and [per-OS paths](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#one-path-per-operating-system).",
           "properties": {
             "osx": {
               "type": "string"
@@ -395,7 +401,7 @@
           ],
           "default": "launchOnly",
           "order": 41,
-          "markdownDescription": "`launchOnly`: start RetroDebugger and debug in its own UI. `live`: the VS Code debugger over RetroDebugger's WebSocket server (M3).",
+          "markdownDescription": "`launchOnly`: start RetroDebugger and debug in its own UI. `live`: the VS Code debugger over RetroDebugger's WebSocket server (M3). RetroDebugger options: [Settings guide](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#retrodebugger).",
           "enumDescriptions": [
             "Launch / reload RetroDebugger; debug in RetroDebugger's UI.",
             "VS Code debugger over WebSocket (arrives in M3)."
@@ -489,7 +495,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 60,
-          "markdownDescription": "Command for `run.target: custom`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "Command for `run.target: custom`. Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [Custom run command](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#custom-run-command).",
           "properties": {
             "osx": {
               "type": "string"
@@ -520,7 +526,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 70,
-          "markdownDescription": "VICE `c1541` (disk images). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "VICE `c1541` (disk images). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [where tools are found](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#where-tools-are-found) and [per-OS paths](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#one-path-per-operating-system).",
           "properties": {
             "osx": {
               "type": "string"
@@ -542,7 +548,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 71,
-          "markdownDescription": "VICE `petcat` (BASIC). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "VICE `petcat` (BASIC). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [where tools are found](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#where-tools-are-found) and [per-OS paths](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#one-path-per-operating-system).",
           "properties": {
             "osx": {
               "type": "string"
@@ -564,7 +570,7 @@
           "default": "",
           "scope": "machine-overridable",
           "order": 72,
-          "markdownDescription": "`exomizer` (packing). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"\u2026\", \"windows\": \"\u2026\", \"linux\": \"\u2026\" }` so synced settings work on every machine.",
+          "markdownDescription": "`exomizer` (packing). Leave empty to auto-detect. May be a string, or `{ \"osx\": \"…\", \"windows\": \"…\", \"linux\": \"…\" }` so synced settings work on every machine. See [where tools are found](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#where-tools-are-found) and [per-OS paths](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md#one-path-per-operating-system).",
           "properties": {
             "osx": {
               "type": "string"
@@ -582,7 +588,7 @@
           "type": "boolean",
           "default": true,
           "order": 80,
-          "markdownDescription": "AI features: \u2728 actions and the RasterKick MCP server for agents. Off removes both."
+          "markdownDescription": "AI features: ✨ actions and the RasterKick MCP server for agents. Off removes both. See [AI agents](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/ai-agents.md)."
         },
         "rasterkick.ai.agent": {
           "type": "string",
@@ -594,7 +600,7 @@
           ],
           "default": "auto",
           "order": 81,
-          "markdownDescription": "Where \u2728 actions send their prompt. `auto` picks the first one found: Claude Code, then Copilot, else the clipboard (paste into any agent).",
+          "markdownDescription": "Where ✨ actions send their prompt. `auto` picks the first one found: Claude Code, then Copilot, else the clipboard (paste into any agent).",
           "enumDescriptions": [
             "First detected agent.",
             "Claude Code (VS Code extension or the claude CLI).",
@@ -608,13 +614,13 @@
           "minimum": 0,
           "maximum": 200,
           "order": 82,
-          "markdownDescription": "Lines of code around an error included in \u2728 prompts."
+          "markdownDescription": "Lines of code around an error included in ✨ prompts."
         },
         "rasterkick.ai.mcp.enabled": {
           "type": "boolean",
           "default": true,
           "order": 83,
-          "markdownDescription": "Offer the RasterKick MCP server (rk_project_info, rk_build, rk_diagnostics) to VS Code agents and run the local bridge that external agents (Claude Code, OpenCode, \u2026) use to reach this window."
+          "markdownDescription": "Offer the RasterKick MCP server (rk_project_info, rk_build, rk_diagnostics) to VS Code agents and run the local bridge that external agents (Claude Code, OpenCode, …) use to reach this window."
         }
       }
     },
@@ -690,6 +696,85 @@
       {
         "id": "rasterkick",
         "label": "RasterKick (C64 Kick Assembler)"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "rasterkick.getStarted",
+        "title": "Get started with RasterKick",
+        "description": "Build C64 programs with Kick Assembler and run them in VICE or RetroDebugger, with your AI agent.",
+        "steps": [
+          {
+            "id": "tools",
+            "title": "Find your tools",
+            "description": "RasterKick finds Java, Kick Assembler, VICE and RetroDebugger on its own. Doctor shows what it found and fixes what is missing.\n[Run Doctor](command:rasterkick.doctor)",
+            "media": {
+              "markdown": "docs/walkthrough/tools.md"
+            },
+            "completionEvents": [
+              "onCommand:rasterkick.doctor"
+            ]
+          },
+          {
+            "id": "setup",
+            "title": "Change paths and options in the Setup panel",
+            "description": "Every path and option on one page, with auto-detect, Browse and live version checks. Coming from another C64 extension? Import its settings.\n[Open Setup](command:rasterkick.openSetup)",
+            "media": {
+              "markdown": "docs/walkthrough/setup.md"
+            },
+            "completionEvents": [
+              "onCommand:rasterkick.openSetup",
+              "onCommand:rasterkick.importSettings"
+            ]
+          },
+          {
+            "id": "build",
+            "title": "Build",
+            "description": "Open a .asm file and press ⇧⌘B / Ctrl+Shift+B. Errors go to the Problems panel.\n[Build](command:rasterkick.build)",
+            "media": {
+              "markdown": "docs/walkthrough/build.md"
+            },
+            "completionEvents": [
+              "onCommand:rasterkick.build",
+              "onCommand:rasterkick.buildAndRun"
+            ]
+          },
+          {
+            "id": "run",
+            "title": "Run in VICE or RetroDebugger",
+            "description": "Ctrl+F5 builds and runs. The status bar switches the emulator and NTSC/PAL.\n[Build and Run](command:rasterkick.buildAndRun)",
+            "media": {
+              "markdown": "docs/walkthrough/run.md"
+            },
+            "completionEvents": [
+              "onCommand:rasterkick.buildAndRun",
+              "onCommand:rasterkick.runInVice",
+              "onCommand:rasterkick.runInRetroDebugger"
+            ]
+          },
+          {
+            "id": "ai",
+            "title": "Connect an AI agent",
+            "description": "Give Claude Code, Copilot or another agent tools to build your project and read its errors.\n[Connect an AI Agent](command:rasterkick.configureAgents)",
+            "media": {
+              "markdown": "docs/walkthrough/ai.md"
+            },
+            "completionEvents": [
+              "onCommand:rasterkick.configureAgents"
+            ]
+          },
+          {
+            "id": "docs",
+            "title": "Read the docs",
+            "description": "Settings, running, AI agents and troubleshooting.\n[Open Documentation](command:rasterkick.openDocs)",
+            "media": {
+              "markdown": "docs/getting-started.md"
+            },
+            "completionEvents": [
+              "onCommand:rasterkick.openDocs"
+            ]
+          }
+        ]
       }
     ]
   },

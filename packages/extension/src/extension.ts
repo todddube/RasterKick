@@ -9,6 +9,7 @@ import { BridgeServer } from './ai/bridgeServer';
 import { FixWithAgentProvider, fixWithAgent } from './ai/fixWithAgent';
 import { BuildService } from './build';
 import { settings } from './config';
+import { openDocs } from './docs';
 import { chooseToolPath, runDoctor } from './doctor';
 import { importSettings } from './importSettings';
 import { projectOutDir, projectVideo, resolveProject } from './project';
@@ -79,6 +80,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     command('rasterkick.chooseToolPath', (key: ToolKey) => chooseToolPath(key, toolchain)),
     command('rasterkick.importSettings', importSettings),
     command('rasterkick.createProjectFile', createProjectFile),
+    command('rasterkick.openDocs', (file?: string) => openDocs(context.extension, file)),
     command('rasterkick.about', () => {
       void vscode.window.showInformationMessage(
         `RasterKick ${version} (preview): build and run (M1). The debugger arrives in M2.`,

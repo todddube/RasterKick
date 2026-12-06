@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Documentation
+
+- User guides included in the extension and on GitHub: getting started, settings, running, AI agents, troubleshooting. **RasterKick: Open Documentation** opens them; also in the status bar menu and the Setup panel (**Settings guide**).
+- **Get started with RasterKick** walkthrough (Help → Welcome).
+- Settings link to the matching section of the settings guide.
+
 ### M1: build and run
 
 - Build with Kick Assembler (task + command, ⇧⌘B): errors and warnings in the Problems panel with exact ranges, also in imported files; memory map in the output; never empties `bin/`.

@@ -2,21 +2,46 @@
 
 **Kick Assembler + VICE + RetroDebugger + your AI agent, in VS Code.**
 
-> **Preview (M0 scaffold).** This build only registers the Kick Assembler language and a status bar item. Build/run arrive in M1, the language server and VICE debugger in M2. See the [roadmap](https://github.com/todddube/RasterKick/blob/main/spec/03-roadmap.md).
+Build Commodore 64 programs with Kick Assembler, see errors where they are, and run them in VICE or RetroDebugger with one key. NTSC first. Works with the AI agent you already use.
 
-Planned:
+> **Preview.** Build, run, Setup and AI tools work today. The language server (go to definition, rename, completion) and the VS Code debugger for VICE are in development. [Roadmap](https://github.com/todddube/RasterKick/blob/main/spec/03-roadmap.md).
 
-- Kick Assembler language server: errors as you type, go-to-definition, references, **rename**, completion, hover.
-- One debugger, two emulators: **VICE** (binary monitor) or **RetroDebugger** (WebSocket), switchable with one setting.
-- NTSC-first raster/cycle timing views; VIC-II and screen panels.
-- Send to Ultimate II+ / Ultimate 64 / C64 Ultimate.
-- Agent-agnostic AI: Claude Code, Copilot, OpenCode, Codex, Gemini CLI, Grok Build, Cline, Kilo Code, all through one MCP tool set.
-- Visual Setup panel: auto-detect tools, live path validation, per-OS paths.
+## Features
 
-Spec and research: <https://github.com/todddube/RasterKick>
+- **Build** (⇧⌘B / Ctrl+Shift+B): Kick Assembler runs in the background. Errors and warnings go to the Problems panel at the exact spot, also inside `#import`ed files. The memory map goes to the output. `bin/` is never emptied.
+- **Run** (Ctrl+F5) in **VICE**, **RetroDebugger** or your own command, switched from the status bar (`▶ VICE · NTSC`).
+  - VICE starts with your labels in the monitor, and running again replaces its window instead of opening another.
+  - RetroDebugger reloads into the open window, with your source (`.dbg`) and your breakpoints.
+- **NTSC first:** 17095 cycles per frame by default; switch to PAL per project.
+- **Setup panel** (_RasterKick: Open Setup_): every path and option on one page, with auto-detect, live version checks and per-OS paths for synced settings. Import your settings from `kickass-c64`, `kickassembler`, `kickass-studio`, `x16-kickAss` or `vs64`.
+- **Doctor:** finds every tool, shows versions, and fixes what is missing, including macOS Gatekeeper blocks.
+- **AI agents:** MCP tools (`rk_project_info`, `rk_build`, `rk_diagnostics`) for GitHub Copilot (automatic), Claude Code and any MCP agent. Every error offers **✨ Fix with \<agent\>**.
+- **`rasterkick.json`** per project: main file, output folder, video standard, defines, library folders, run target.
 
-## Language id
+## Quick start
 
-RasterKick registers its own language id **`kickass`** for `.asm`, `.inc` and `.s`. If another Kick Assembler extension is installed, VS Code may pick its language for these files; use _Change Language Mode → Kick Assembler (RasterKick)_ or disable the other extension for the workspace.
+1. Install Java, [Kick Assembler](http://theweb.dk/KickAssembler) and [VICE](https://vice-emu.sourceforge.io) (and [RetroDebugger](https://github.com/slajerek/RetroDebugger) if you like).
+2. Run **RasterKick: Doctor: Check Tools**. RasterKick usually finds everything on its own.
+3. Open a `.asm` file and press **Ctrl+F5**.
+
+Or follow the walkthrough: **Help → Welcome → Get started with RasterKick**.
+
+## Documentation
+
+The guides are included in the extension (**RasterKick: Open Documentation**) and on GitHub:
+
+- [Getting started](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/getting-started.md)
+- [Settings](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/settings.md): every setting, per-OS paths, `rasterkick.json`, where tools are found
+- [Running](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/running.md): VICE, RetroDebugger, custom commands, NTSC/PAL
+- [AI agents](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/ai-agents.md): MCP tools, connecting your agent, ✨ Fix
+- [Troubleshooting](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/troubleshooting.md)
+
+## Other assembler extensions
+
+RasterKick registers the language **Kick Assembler (RasterKick)** (`kickass`) for `.asm`, `.inc` and `.s`. If another assembler extension, such as `kickass-c64` or `code-ca65`, is installed, disable it for the workspace or use _Change Language Mode → Kick Assembler (RasterKick)_. [More](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/troubleshooting.md#another-extension-takes-over-asm-files).
+
+## Feedback
+
+Issues and ideas: <https://github.com/todddube/RasterKick/issues>. Source, specs and research: <https://github.com/todddube/RasterKick>.
 
 MIT licensed. By RetroDubTRVA.

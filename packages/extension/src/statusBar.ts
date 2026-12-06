@@ -112,6 +112,11 @@ export async function showMenu(): Promise<void> {
       label: '$(gear) All RasterKick settings',
       run: exec('workbench.action.openSettings', '@ext:retrodub.rasterkick'),
     },
+    {
+      label: '$(book) Documentation',
+      description: 'settings guide, running, AI, troubleshooting',
+      run: exec('rasterkick.openDocs'),
+    },
   ];
   const pick = await vscode.window.showQuickPick(items, {
     title: 'RasterKick',

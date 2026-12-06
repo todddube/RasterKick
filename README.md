@@ -2,7 +2,9 @@
 
 **Kick Assembler + VICE + RetroDebugger + your AI agent, in VS Code.** A C64 development extension with a real language server, one debugger that works against VICE _or_ RetroDebugger, NTSC-first timing tools, deploy to the Ultimate, and an agent-agnostic AI layer (Claude Code, OpenCode, Codex, Copilot, …) that can build, run, debug and _see_ the C64 screen. All configured from a visual Setup panel.
 
-> Status: **research and spec** (2026-12-05). No code yet. By RetroDubTRVA.
+> Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents); **M2 in progress** (language server, VICE debugger). By RetroDubTRVA.
+>
+> **Using it?** Start with the [user guide](packages/extension/docs/getting-started.md): [settings](packages/extension/docs/settings.md), [running](packages/extension/docs/running.md), [AI agents](packages/extension/docs/ai-agents.md), [troubleshooting](packages/extension/docs/troubleshooting.md).
 
 ## Why
 
@@ -37,13 +39,14 @@ Nobody integrates RetroDebugger beyond "launch it", and nobody does NTSC/PAL tim
 
 ## Development
 
-Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). Next: M2, the language server and the VICE debugger.
+Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). In progress: M2, the language server and the VICE debugger.
 
 ```
 packages/
 ├─ core/        # @rasterkick/core: no vscode dependency (toolchain, KickAss build + .dbg/asminfo,
 │               #   launchers, agent bridge protocol)
-└─ extension/   # the VS Code extension: commands, Setup webview, MCP server (dist/mcp.mjs)
+└─ extension/   # the VS Code extension: commands, Setup webview, MCP server (dist/mcp.mjs),
+                #   user docs (docs/, shipped in the VSIX)
 ```
 
 Further packages (language-server, debug-adapter, mcp-server, agent-plugin) are added in the milestones that need them ([roadmap](spec/03-roadmap.md)).
