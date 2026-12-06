@@ -151,6 +151,18 @@
         "title": "Open Documentation",
         "category": "RasterKick",
         "icon": "$(book)"
+      },
+      {
+        "command": "rasterkick.whyDidItCrash",
+        "title": "✨ Why Did It Crash?",
+        "category": "RasterKick",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "rasterkick.explainDebugState",
+        "title": "✨ Explain Current State",
+        "category": "RasterKick",
+        "icon": "$(sparkle)"
       }
     ],
     "configuration": {
@@ -599,15 +611,21 @@
             "auto",
             "claude-code",
             "copilot",
+            "opencode",
+            "codex",
+            "gemini",
             "clipboard"
           ],
           "default": "auto",
           "order": 81,
-          "markdownDescription": "Where ✨ actions send their prompt. `auto` picks the first one found: Claude Code, then Copilot, else the clipboard (paste into any agent).",
+          "markdownDescription": "Where ✨ actions send their prompt. `auto` picks the first one found: Claude Code, Copilot, OpenCode, Codex CLI, Gemini CLI, else the clipboard (paste into any agent). See [AI agents](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/ai-agents.md).",
           "enumDescriptions": [
             "First detected agent.",
             "Claude Code (VS Code extension or the claude CLI).",
             "GitHub Copilot Chat, agent mode.",
+            "OpenCode in a terminal (the prompt goes on the clipboard).",
+            "Codex CLI in a terminal (the prompt goes on the clipboard).",
+            "Gemini CLI in a terminal (gemini -i with the prompt).",
             "Copy the prompt to the clipboard."
           ]
         },
@@ -644,6 +662,22 @@
           "maximum": 5000,
           "order": 16,
           "markdownDescription": "Milliseconds to wait after the last keystroke before checking."
+        },
+        "rasterkick.ai.allowWrites": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "always",
+            "never"
+          ],
+          "default": "ask",
+          "order": 86,
+          "enumDescriptions": [
+            "Ask each time an agent wants to set a breakpoint, step, continue or start debugging.",
+            "Allow agents to drive the debugger without asking.",
+            "Agents may only read (state, memory, disassembly)."
+          ],
+          "markdownDescription": "What AI agents may change through RasterKick's tools: breakpoints, stepping, starting the debugger. Reading (debugger state, memory, symbols) is always allowed. See [AI agents](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/ai-agents.md)."
         }
       }
     },
@@ -678,6 +712,21 @@
         {
           "command": "rasterkick.menu",
           "when": "false"
+        },
+        {
+          "command": "rasterkick.whyDidItCrash",
+          "when": "debugType == rasterkick && config.rasterkick.ai.enabled"
+        },
+        {
+          "command": "rasterkick.explainDebugState",
+          "when": "debugType == rasterkick && config.rasterkick.ai.enabled"
+        }
+      ],
+      "debug/toolbar": [
+        {
+          "command": "rasterkick.explainDebugState",
+          "when": "debugType == rasterkick && debugState == stopped && config.rasterkick.ai.enabled",
+          "group": "navigation@100"
         }
       ]
     },

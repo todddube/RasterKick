@@ -5,17 +5,21 @@ import { join } from 'node:path';
 import { defaultDiscoverContext, rasterkickConfigDir, which } from '@rasterkick/core';
 import { settings } from '../config';
 import type { AgentLog } from './agentLog';
+import { CLI_AGENTS, cliPath, configureCliAgent, handOffToCli, type CliAgentId } from './cliAgents';
 
 /**
- * Agent adapters for M1 (spec/04-ai-agents.md §2): Claude Code and GitHub Copilot, plus a
- * clipboard fallback for any other agent. Each adapter can detect itself, receive a prompt
+ * Agent adapters (spec/04-ai-agents.md §2): Claude Code, GitHub Copilot, and the terminal
+ * agents OpenCode, Codex CLI and Gemini CLI (cliAgents.ts), plus a clipboard fallback. Each adapter can detect itself, receive a prompt
  * (hand-off), and register the RasterKick MCP server, always with the user's consent.
  */
-export type AgentId = 'claude-code' | 'copilot' | 'clipboard';
+export type AgentId = 'claude-code' | 'copilot' | CliAgentId | 'clipboard';
 
 export const AGENT_LABEL: Record<AgentId, string> = {
   'claude-code': 'Claude Code',
   copilot: 'Copilot',
+  opencode: CLI_AGENTS.opencode.label,
+  codex: CLI_AGENTS.codex.label,
+  gemini: CLI_AGENTS.gemini.label,
   clipboard: 'clipboard',
 };
 
@@ -30,6 +34,7 @@ export function detectAgents(): AgentId[] {
   const found: AgentId[] = [];
   if (vscode.extensions.getExtension(CLAUDE_EXTENSION) || onPath('claude')) found.push('claude-code');
   if (vscode.extensions.getExtension(COPILOT_CHAT_EXTENSION)) found.push('copilot');
+  for (const id of Object.keys(CLI_AGENTS) as CliAgentId[]) if (cliPath(id)) found.push(id);
   found.push('clipboard');
   return found;
 }
@@ -37,8 +42,7 @@ export function detectAgents(): AgentId[] {
 /** The agent ✨ actions go to: the setting, or the first one detected. */
 export function chosenAgent(): AgentId {
   const configured = settings().get<string>('ai.agent', 'auto');
-  if (configured === 'claude-code' || configured === 'copilot' || configured === 'clipboard')
-    return configured;
+  if (configured !== 'auto' && configured in AGENT_LABEL) return configured as AgentId;
   return detectAgents()[0] ?? 'clipboard';
 }
 
@@ -78,6 +82,12 @@ export async function handOff(
       terminal.show();
       return;
     }
+  }
+  if (
+    (agent === 'opencode' || agent === 'codex' || agent === 'gemini') &&
+    (await handOffToCli(agent, prompt, cwd))
+  ) {
+    return;
   }
   if (agent === 'copilot' && vscode.extensions.getExtension(COPILOT_CHAT_EXTENSION)) {
     try {
@@ -235,10 +245,25 @@ export async function configureAgents(extensionUri: vscode.Uri, log: AgentLog): 
         );
       },
     },
+    ...(Object.keys(CLI_AGENTS) as CliAgentId[]).map((id): Item => ({
+      label: `${detected.has(id) ? '$(check)' : '$(circle-slash)'} ${CLI_AGENTS[id].label}`,
+      description: detected.has(id) ? 'detected' : 'CLI not on PATH',
+      detail: detected.has(id)
+        ? `Register the rk_* tools (${CLI_AGENTS[id].exe} mcp add, this project)`
+        : id === 'codex'
+          ? 'Copy the [mcp_servers.rasterkick] entry for ~/.codex/config.toml'
+          : `Add RasterKick to ${id === 'opencode' ? 'opencode.json' : '.gemini/settings.json'} (after a preview)`,
+      run: async () => {
+        if (!folder) {
+          void vscode.window.showWarningMessage('RasterKick: open a folder first.');
+          return;
+        }
+        await configureCliAgent(id, folder, mcpCommand(stableMcpScript(extensionUri)), log);
+      },
+    })),
     {
-      label: '$(copy) Other agent (OpenCode, Codex, Gemini CLI, Cursor/Grok Build, Cline, …)',
-      detail:
-        'Copy the command that starts the RasterKick MCP server (stdio); adapters for these arrive in M2/M3',
+      label: '$(copy) Other agent (Cursor/Grok Build, Cline, Kilo Code, …)',
+      detail: 'Copy the command that starts the RasterKick MCP server (stdio)',
       run: async () => {
         const { command, args, env } = mcpCommand(stableMcpScript(extensionUri));
         const line = `${env ? 'ELECTRON_RUN_AS_NODE=1 ' : ''}${[command, ...args].map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' ')}`;

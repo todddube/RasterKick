@@ -24,6 +24,7 @@ import {
 } from '../project';
 import type { Toolchain } from '../toolchain';
 import type { AgentLog } from './agentLog';
+import type { DebugTools } from './debugTools';
 
 const TOOLS: readonly ToolKey[] = ['java', 'kickass_jar', 'x64sc', 'retrodebugger'];
 
@@ -47,6 +48,7 @@ export class BridgeServer implements vscode.Disposable {
     private readonly builds: BuildService,
     private readonly toolchain: Toolchain,
     private readonly log: AgentLog,
+    private readonly debugTools: DebugTools,
   ) {
     this.folderListener = vscode.workspace.onDidChangeWorkspaceFolders(() => this.writeDiscovery());
   }
@@ -137,6 +139,15 @@ export class BridgeServer implements vscode.Disposable {
           return await this.build(params.file);
         case 'rk_diagnostics':
           return this.diagnostics(params.file);
+        case 'rk_debug_state':
+        case 'rk_peek':
+        case 'rk_disassemble':
+        case 'rk_breakpoint':
+        case 'rk_step':
+        case 'rk_continue':
+        case 'rk_pause':
+        case 'rk_debug_start':
+          return await this.debugTools.call(req.method, params);
         default:
           throw new Error(`unknown method ${req.method}`);
       }

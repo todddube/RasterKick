@@ -6,6 +6,8 @@ import { PROJECT_FILE, type ToolKey } from '@rasterkick/core';
 import { AgentLog } from './ai/agentLog';
 import { configureAgents, stableMcpScript } from './ai/agents';
 import { BridgeServer } from './ai/bridgeServer';
+import { DebugTools, DebugWatcher } from './ai/debugTools';
+import { explainDebugState, offerCrashHelp } from './ai/explainDebug';
 import { FixWithAgentProvider, fixWithAgent } from './ai/fixWithAgent';
 import { BuildService } from './build';
 import {
@@ -103,8 +105,14 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
 
   // ── AI (spec/04-ai-agents.md): bridge for external agents, MCP provider for VS Code agents ──
   const agentLog = new AgentLog();
+  const debugWatcher = new DebugWatcher();
+  const debugTools = new DebugTools(debugWatcher, agentLog);
   context.subscriptions.push(
     agentLog,
+    debugWatcher,
+    debugWatcher.onCrash((e) => void offerCrashHelp(e.description)),
+    command('rasterkick.whyDidItCrash', () => explainDebugState(debugTools, agentLog, true)),
+    command('rasterkick.explainDebugState', () => explainDebugState(debugTools, agentLog, false)),
     vscode.languages.registerCodeActionsProvider({ language: 'kickass' }, new FixWithAgentProvider(), {
       providedCodeActionKinds: FixWithAgentProvider.kinds,
     }),
@@ -118,7 +126,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     settings().get<boolean>('ai.enabled', true) && settings().get<boolean>('ai.mcp.enabled', true);
   let bridge: BridgeServer | undefined;
   if (aiOn()) {
-    bridge = new BridgeServer(version, builds, toolchain, agentLog);
+    bridge = new BridgeServer(version, builds, toolchain, agentLog, debugTools);
     context.subscriptions.push(bridge);
     bridge.start().catch((e: unknown) => output.appendLine(`Agent bridge not started: ${String(e)}`));
   }

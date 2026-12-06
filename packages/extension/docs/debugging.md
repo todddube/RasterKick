@@ -39,7 +39,7 @@ In the **Disassembly** view (right-click in the editor → **Open Disassembly Vi
 - **Hover:** hover a label in the editor to see its address and value.
 - **Debug Console:** type a label, a register or an address (`$d020`) to see its value.
 
-A **CPU JAM** (the 6510 hit a KIL opcode, often after jumping into data) stops the debugger as an exception, at the address where it happened.
+A **CPU JAM** (the 6510 hit a KIL opcode, often after jumping into data) stops the debugger as an exception, at the address where it happened, and offers **✨ Why did it crash?**, which hands the stop to your AI agent. **✨ Explain Current State** in the debug toolbar does the same for any stop. Agents can also read and drive the session themselves: see [AI agents](ai-agents.md).
 
 ## launch.json
 

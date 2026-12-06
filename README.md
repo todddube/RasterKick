@@ -2,7 +2,7 @@
 
 **Kick Assembler + VICE + RetroDebugger + your AI agent, in VS Code.** A C64 development extension with a real language server, one debugger that works against VICE _or_ RetroDebugger, NTSC-first timing tools, deploy to the Ultimate, and an agent-agnostic AI layer (Claude Code, OpenCode, Codex, Copilot, …) that can build, run, debug and _see_ the C64 screen. All configured from a visual Setup panel.
 
-> Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2:** the VICE debugger (F5) and the language server are done; the M2 AI tools are next. By RetroDubTRVA.
+> Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2 done:** the VICE debugger (F5), the language server, and AI tools for symbols, memory map, hardware and the live debugger. Next: M3 (RetroDebugger live, C64 views, Ultimate deploy). By RetroDubTRVA.
 >
 > **Using it?** Start with the [user guide](packages/extension/docs/getting-started.md): [settings](packages/extension/docs/settings.md), [editing](packages/extension/docs/editing.md), [running](packages/extension/docs/running.md), [debugging](packages/extension/docs/debugging.md), [AI agents](packages/extension/docs/ai-agents.md), [troubleshooting](packages/extension/docs/troubleshooting.md).
 
@@ -39,7 +39,7 @@ Nobody integrates RetroDebugger beyond "launch it", and nobody does NTSC/PAL tim
 
 ## Development
 
-Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2:** VICE debugger and language server done ([status](spec/03-roadmap.md)); next, the M2 AI tools.
+Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2 done** (VICE debugger, language server, AI debugger tools; [status](spec/03-roadmap.md)). Next: M3.
 
 ```
 packages/

@@ -17,7 +17,7 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 - **NTSC first:** 17095 cycles per frame by default; switch to PAL per project.
 - **Setup panel** (_RasterKick: Open Setup_): every path and option on one page, with auto-detect, live version checks and per-OS paths for synced settings. Import your settings from `kickass-c64`, `kickassembler`, `kickass-studio`, `x16-kickAss` or `vs64`.
 - **Doctor:** finds every tool, shows versions, and fixes what is missing, including macOS Gatekeeper blocks.
-- **AI agents:** MCP tools (`rk_project_info`, `rk_build`, `rk_diagnostics`) for GitHub Copilot (automatic), Claude Code and any MCP agent. Every error offers **✨ Fix with \<agent\>**.
+- **AI agents:** MCP tools for GitHub Copilot (automatic), Claude Code, OpenCode, Codex CLI, Gemini CLI and any MCP agent: build and read problems, look up symbols, the memory map and C64 registers, and drive the debugger session you are watching (asking you before any change). Every error offers **✨ Fix with \<agent\>**; a crash in the debugger offers **✨ Why did it crash?**.
 - **`rasterkick.json`** per project: main file, output folder, video standard, defines, library folders, run target.
 
 ## Quick start
@@ -37,7 +37,7 @@ The guides are included in the extension (**RasterKick: Open Documentation**) an
 - [Editing](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/editing.md): problems while typing, navigation, rename, hover, completion
 - [Running](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/running.md): VICE, RetroDebugger, custom commands, NTSC/PAL
 - [Debugging](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/debugging.md): F5 in VICE, breakpoints, stepping, memory
-- [AI agents](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/ai-agents.md): MCP tools, connecting your agent, ✨ Fix
+- [AI agents](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/ai-agents.md): MCP tools, debugger tools, connecting your agent, ✨ actions
 - [Troubleshooting](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/troubleshooting.md)
 
 ## Other assembler extensions

@@ -117,12 +117,13 @@ Example: run in an emulator of your choice:
 
 ## AI
 
-| Setting           | Default | What it does                                                                                                                       |
-| ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `ai.enabled`      | `true`  | ✨ actions and the MCP server. Off removes both.                                                                                   |
-| `ai.agent`        | `auto`  | Where ✨ actions send their prompt: `auto` (Claude Code, then Copilot, else the clipboard), `claude-code`, `copilot`, `clipboard`. |
-| `ai.contextLines` | `30`    | Lines of code around an error included in ✨ prompts.                                                                              |
-| `ai.mcp.enabled`  | `true`  | Offer the RasterKick MCP server to agents and run the local bridge.                                                                |
+| Setting           | Default | What it does                                                                                                                                                                                                               |
+| ----------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ai.enabled`      | `true`  | ✨ actions and the MCP server. Off removes both.                                                                                                                                                                           |
+| `ai.agent`        | `auto`  | Where ✨ actions send their prompt: `auto` (the first found of Claude Code, Copilot, OpenCode, Codex CLI, Gemini CLI, else the clipboard), or one of `claude-code`, `copilot`, `opencode`, `codex`, `gemini`, `clipboard`. |
+| `ai.contextLines` | `30`    | Lines of code around an error included in ✨ prompts.                                                                                                                                                                      |
+| `ai.mcp.enabled`  | `true`  | Offer the RasterKick MCP server to agents and run the local bridge.                                                                                                                                                        |
+| `ai.allowWrites`  | `ask`   | What agents may change through RasterKick's tools (breakpoints, stepping, starting the debugger): `ask`, `always` or `never`. Reading is always allowed.                                                                   |
 
 See [AI agents](ai-agents.md).
 

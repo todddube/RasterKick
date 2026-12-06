@@ -22,3 +22,4 @@ export * from './lang/parser';
 export * from './lang/program';
 export * from './lang/catalog';
 export * from './c64/registers';
+export * from './ai/knowledge';

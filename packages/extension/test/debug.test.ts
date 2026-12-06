@@ -155,7 +155,11 @@ describe.skipIf(!live)('ViceDebugSession against a real VICE', () => {
   }, 60_000);
 
   afterAll(async () => {
-    await dap?.request('disconnect', { terminateDebuggee: true });
+    // VS Code's Stop sends `terminate` and waits for a `terminated` event before `disconnect`.
+    const ended = dap.event('terminated', 10_000);
+    await dap.request('terminate');
+    await ended;
+    await dap.request('disconnect', { terminateDebuggee: true });
   });
 
   it('stops at the source breakpoint with a source location and a label name', async () => {

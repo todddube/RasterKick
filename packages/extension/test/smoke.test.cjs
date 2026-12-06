@@ -358,6 +358,74 @@ suite('RasterKick run (opt-in, launches emulators)', function () {
     },
   );
 
+  (enabled ? test : test.skip)(
+    'an agent drives the debugger through MCP: start, peek, step, breakpoint, continue',
+    async () => {
+      const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+      const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+      const cfg = vscode.workspace.getConfiguration('rasterkick');
+      await cfg.update('ai.allowWrites', 'always', vscode.ConfigurationTarget.Global);
+      const ext = vscode.extensions.getExtension(EXTENSION_ID);
+      const client = new Client({ name: 'smoke-agent', version: '0' });
+      await client.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: [path.join(ext.extensionPath, 'dist', 'mcp.mjs')],
+          cwd: FIXTURES,
+          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+        }),
+      );
+      // DAP traffic, printed when a call fails.
+      const trace = [];
+      const tracker = vscode.debug.registerDebugAdapterTrackerFactory('rasterkick', {
+        createDebugAdapterTracker: () => ({
+          onWillReceiveMessage: (m) =>
+            trace.push(`-> ${m.command} ${JSON.stringify(m.arguments ?? {}).slice(0, 160)}`),
+          onDidSendMessage: (m) =>
+            trace.push(
+              `<- ${m.command ?? m.event} ${m.success === false ? 'FAILED ' : ''}${JSON.stringify(m.body ?? m.message ?? {}).slice(0, 160)}`,
+            ),
+        }),
+      });
+      const call = async (name, args = {}) => {
+        const r = await client.callTool({ name, arguments: args });
+        assert.ok(!r.isError, `${name}: ${r.content[0].text}\n${trace.join('\n')}`);
+        return JSON.parse(r.content[0].text);
+      };
+      try {
+        await open('hello.asm');
+        let state = await call('rk_debug_start', { file: 'hello.asm', stopOnEntry: true });
+        assert.strictEqual(state.stopped, true, JSON.stringify(state));
+        assert.strictEqual(state.location.line, 4, JSON.stringify(state.location)); // lda #0
+        assert.ok(state.registers.PC, 'no registers');
+        assert.ok(
+          state.disassembly.some((l) => l.startsWith('>')),
+          'no PC marker in the disassembly',
+        );
+
+        const peek = await call('rk_peek', { address: 'start', length: 2 });
+        assert.deepStrictEqual(peek.bytes, [0xa9, 0x00]); // lda #0
+
+        state = await call('rk_step', { kind: 'over' });
+        assert.strictEqual(state.location.line, 5);
+
+        await call('rk_breakpoint', { label: 'loop' });
+        assert.ok(
+          vscode.debug.breakpoints.some((b) => b.location && b.location.range.start.line === 6),
+          'breakpoint not in the gutter',
+        );
+        state = await call('rk_continue', { waitMs: 10000 });
+        assert.strictEqual(state.location.line, 7, JSON.stringify(state.location)); // loop: inc BORDER
+      } finally {
+        tracker.dispose();
+        await client.close();
+        vscode.debug.removeBreakpoints(vscode.debug.breakpoints);
+        await vscode.debug.stopDebugging();
+        await cfg.update('ai.allowWrites', undefined, vscode.ConfigurationTarget.Global);
+      }
+    },
+  );
+
   (enabled ? test : test.skip)('Build and Run in RetroDebugger passes -prg and -debuginfo', async () => {
     const before = new Set(pids('Retro Debugger'));
     await open('hello.asm');

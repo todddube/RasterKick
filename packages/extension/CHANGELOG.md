@@ -2,6 +2,17 @@
 
 ## 0.0.1 (unreleased)
 
+### AI agents (M2)
+
+- New MCP tools that work with or without VS Code: `rk_symbols` (definitions, qualified names, docs, addresses, references), `rk_memory_map` (blocks, overlaps, special areas, free RAM), `rk_hw_reference` (VIC-II/SID/CIA registers), `rk_explain_opcode` (modes, opcodes, cycles, flags). Reference resources `rasterkick://hardware/{vic-ii,sid,cia1,cia2,opcodes}`.
+- Debugger tools that act on the session you see in VS Code: `rk_debug_state`, `rk_peek`, `rk_disassemble`, and (asking you first, `rasterkick.ai.allowWrites`) `rk_breakpoint` (shows in the gutter), `rk_step`, `rk_continue`, `rk_pause`, `rk_debug_start`.
+- **✨ Why did it crash?** when the debugger stops on a CPU JAM; **✨ Explain Current State** in the debug toolbar.
+- OpenCode, Codex CLI and Gemini CLI: **Connect an AI Agent** registers RasterKick with each (their own `mcp add`, or a previewed config entry), and they can receive ✨ prompts (`rasterkick.ai.agent`).
+
+### Fixes
+
+- Stopping a debug session from VS Code now ends it at once (the adapter answered `terminate` without the `terminated` event, so the session lingered until a second Stop).
+
 ### Language server (M2)
 
 - **Problems while you type**: Kick Assembler checks the project with your unsaved changes (into a temporary folder; `bin/` untouched). `rasterkick.check.onType`, `rasterkick.check.delay`.

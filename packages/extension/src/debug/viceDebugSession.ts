@@ -234,6 +234,8 @@ export class ViceDebugSession extends LoggingDebugSession {
   protected override async terminateRequest(response: DebugProtocol.TerminateResponse): Promise<void> {
     await this.stopVice(true);
     this.sendResponse(response);
+    // VS Code waits for this before it sends `disconnect` and ends the session.
+    this.sendEvent(new TerminatedEvent());
   }
 
   private async stopVice(kill: boolean): Promise<void> {

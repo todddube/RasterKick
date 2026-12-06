@@ -54,13 +54,82 @@ function json(result: unknown): Record<string, unknown> {
 }
 
 describe.skipIf(!existsSync(SERVER))('RasterKick MCP server', () => {
-  it('lists the M1 tools with read-only hints', async () => {
+  it('lists the tools with read-only hints on everything that only reads', async () => {
     const client = await start(FIXTURES, mkdtempSync(join(tmpdir(), 'rk-cfg-')));
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(['rk_build', 'rk_diagnostics', 'rk_project_info']);
-    expect(tools.find((t) => t.name === 'rk_project_info')?.annotations?.readOnlyHint).toBe(true);
-    expect(tools.find((t) => t.name === 'rk_build')?.annotations?.destructiveHint).toBe(false);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      'rk_breakpoint',
+      'rk_build',
+      'rk_continue',
+      'rk_debug_start',
+      'rk_debug_state',
+      'rk_diagnostics',
+      'rk_disassemble',
+      'rk_explain_opcode',
+      'rk_hw_reference',
+      'rk_memory_map',
+      'rk_pause',
+      'rk_peek',
+      'rk_project_info',
+      'rk_step',
+      'rk_symbols',
+    ]);
+    const readOnly = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
+    expect(readOnly).toEqual(
+      expect.arrayContaining(['rk_project_info', 'rk_symbols', 'rk_memory_map', 'rk_debug_state', 'rk_peek']),
+    );
+    for (const changer of ['rk_breakpoint', 'rk_step', 'rk_continue', 'rk_debug_start']) {
+      expect(readOnly).not.toContain(changer);
+    }
   });
+
+  it('answers hardware, opcode and symbol questions headless, and serves reference resources', async () => {
+    const client = await start(FIXTURES, mkdtempSync(join(tmpdir(), 'rk-cfg-')));
+    const hw = (await client.callTool({ name: 'rk_hw_reference', arguments: { query: '$d020' } })) as {
+      content: { text: string }[];
+    };
+    expect(JSON.parse(hw.content[0]!.text)[0]).toMatchObject({
+      name: 'EXTCOL',
+      chip: 'VIC-II',
+      address: '$D020',
+    });
+    expect(
+      json(await client.callTool({ name: 'rk_explain_opcode', arguments: { query: 'jsr' } })),
+    ).toMatchObject({
+      mnemonic: 'JSR',
+      modes: [{ opcode: '$20', cycles: '6' }],
+    });
+    const sym = json(await client.callTool({ name: 'rk_symbols', arguments: { name: 'sub' } }));
+    expect(sym).toMatchObject({ definitions: [{ kind: 'label', line: 10 }], referenceCount: 1 });
+    const { resources } = await client.listResources();
+    expect(resources.map((r) => r.uri)).toEqual(
+      expect.arrayContaining(['rasterkick://hardware/vic-ii', 'rasterkick://hardware/opcodes']),
+    );
+    const sid = await client.readResource({ uri: 'rasterkick://hardware/sid' });
+    expect((sid.contents[0] as { text: string }).text).toContain('SIGVOL');
+  });
+
+  it('explains that debug tools need VS Code when there is no window', async () => {
+    const client = await start(FIXTURES, mkdtempSync(join(tmpdir(), 'rk-cfg-')));
+    const r = (await client.callTool({ name: 'rk_debug_state', arguments: {} })) as {
+      isError?: boolean;
+      content: { text: string }[];
+    };
+    expect(r.isError).toBe(true);
+    expect(r.content[0]?.text).toMatch(/needs VS Code open/);
+  });
+
+  it.skipIf(!existsSync(JAR))(
+    'rk_memory_map reads the last build',
+    async () => {
+      const client = await start(FIXTURES, mkdtempSync(join(tmpdir(), 'rk-cfg-')), { C64_KICKASS_JAR: JAR });
+      await client.callTool({ name: 'rk_build', arguments: {} });
+      const map = json(await client.callTool({ name: 'rk_memory_map', arguments: {} }));
+      expect(map.totalBytes).toBeGreaterThan(0);
+      expect(map.blocks).toEqual(expect.arrayContaining([expect.objectContaining({ drive: true })]));
+    },
+    60_000,
+  );
 
   it('rk_project_info works headless from the working directory', async () => {
     const client = await start(FIXTURES, mkdtempSync(join(tmpdir(), 'rk-cfg-')));
