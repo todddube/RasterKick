@@ -6,14 +6,16 @@ If the build fails, nothing starts and you are offered the Problems panel.
 
 ## Breakpoints
 
-| Kind                         | How                                                                                                                                                                                                       |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Line                         | Click in the gutter. A breakpoint on a label, comment or blank line moves to the next line with code. A line that a macro expands into several places stops at each.                                      |
-| Conditional                  | Right-click a breakpoint → **Edit Condition**. The condition is a VICE monitor expression, for example `A == $10`, `X > 5`, `RL == $80` (raster line $80) or `@io:$d020 == $02` (a byte in the I/O bank). |
-| `.break` in source           | Kick Assembler's `.break` directive stops there; `.break "A == $10"` with a condition. Turn this off with `"useDirectives": false`.                                                                       |
-| `.watch` in source           | `.watch $d021`, `.watch $0400,$07e7,"store"`: stops on a read or write.                                                                                                                                   |
-| Data breakpoint (watchpoint) | In **Variables → Labels**, right-click a label → **Break on Value Change** (also **Break on Value Read** / **Access**).                                                                                   |
-| Instruction                  | In the **Disassembly** view, click the gutter.                                                                                                                                                            |
+| Kind                         | How                                                                                                                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Line                         | Click in the gutter. A breakpoint on a label, comment or blank line moves to the next line with code. A line that a macro expands into several places stops at each.                                                                                                |
+| Conditional                  | Right-click a breakpoint → **Edit Condition**. The condition is a VICE monitor expression, for example `A == $10`, `X > 5`, `RL == $80` (raster line $80) or `@io:$d020 == $02` (a byte in the I/O bank).                                                           |
+| `.break` in source           | Kick Assembler's `.break` directive stops there; `.break "A == $10"` with a condition. Turn this off with `"useDirectives": false`.                                                                                                                                 |
+| `.watch` in source           | `.watch $d021`, `.watch $0400,$07e7,"store"`: stops on a read or write.                                                                                                                                                                                             |
+| Data breakpoint (watchpoint) | In **Variables → Labels**, right-click a label → **Break on Value Change** (also **Break on Value Read** / **Access**).                                                                                                                                             |
+| Raster line                  | **Breakpoints** view → **+** (Add Function Breakpoint) → `raster $32` (or `raster 50`), or **RasterKick: Add Raster Breakpoint…**. Stops at the first instruction while the beam is on that line, every frame; **Continue** goes on to the next frame. No slowdown. |
+| Label                        | **Breakpoints** view → **+** → a label name (`move_ball`), or an address (`$0810`).                                                                                                                                                                                 |
+| Instruction                  | In the **Disassembly** view, click the gutter.                                                                                                                                                                                                                      |
 
 Watchpoints (`.watch` and data breakpoints) are armed when your program starts, at the address its BASIC `SYS` line jumps to. Otherwise the KERNAL's boot and load, which write `$D020`, `$D021` and screen memory, would trip them.
 
@@ -38,6 +40,14 @@ In the **Disassembly** view (right-click in the editor → **Open Disassembly Vi
 - **Memory:** click the binary icon next to a register or label to open it in the hex editor. Edits are written to the C64.
 - **Hover:** hover a label in the editor to see its address and value.
 - **Debug Console:** type a label, a register or an address (`$d020`) to see its value.
+
+## The C64 view
+
+While debugging, **Run and Debug** shows a **C64** view: the emulator's screen, refreshed at every stop, and the VIC-II in plain words (graphics mode, bank, screen and charset addresses, colours, raster IRQ line) with a table of the sprites that are on.
+
+- **Capture** grabs the screen now, also while the program runs (VICE pauses for a moment).
+- **Live** refreshes it about four times a second while running.
+- **Full frame** shows the whole border area; **Save PNG** saves it (2×).
 
 A **CPU JAM** (the 6510 hit a KIL opcode, often after jumping into data) stops the debugger as an exception, at the address where it happened, and offers **✨ Why did it crash?**, which hands the stop to your AI agent. **✨ Explain Current State** in the debug toolbar does the same for any stop. Agents can also read and drive the session themselves: see [AI agents](ai-agents.md).
 
@@ -74,4 +84,3 @@ Source-level debugging needs the `.dbg` file, which RasterKick builds by default
 - Debugging in RetroDebugger (M3). F5 uses VICE even when `rasterkick.debug.backend` is `retrodebugger`.
 - Attaching to a VICE you started yourself.
 - Stepping through 1541 drive code (`.segment … dest="DISKDRIVE"`).
-- A dedicated raster-line breakpoint (planned). Until then, add the condition `RL == $80` to a line breakpoint in your raster loop or interrupt.

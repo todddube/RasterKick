@@ -29,8 +29,10 @@ The server also offers reference documents (MCP resources): `rasterkick://hardwa
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------ |
 | `rk_debug_state` | Running or stopped, why (breakpoint, step, CPU JAM), where (file:line, label), registers, call stack, disassembly at PC | no                 |
 | `rk_peek`        | Up to 256 bytes of memory at an address or label                                                                        | no                 |
+| `rk_screenshot`  | The C64 screen as an image (PNG), plus the text on it decoded from screen memory. Works while running                   | no                 |
+| `rk_vic_state`   | The VIC-II in plain words: mode, bank, addresses, colours, raster IRQ, sprites; plus the screen text                    | no                 |
 | `rk_disassemble` | Instructions at an address or label, with labels and source lines                                                       | no                 |
-| `rk_breakpoint`  | Sets or removes a breakpoint at a label or file:line, with an optional condition. It appears in your gutter.            | yes                |
+| `rk_breakpoint`  | Sets or removes a breakpoint at a label, file:line or raster line, with an optional condition. You see it in VS Code.   | yes                |
 | `rk_step`        | Step over / into / out                                                                                                  | yes                |
 | `rk_continue`    | Run to the next breakpoint                                                                                              | yes                |
 | `rk_pause`       | Pause the program                                                                                                       | yes                |

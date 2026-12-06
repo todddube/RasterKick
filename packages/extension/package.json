@@ -163,6 +163,12 @@
         "title": "✨ Explain Current State",
         "category": "RasterKick",
         "icon": "$(sparkle)"
+      },
+      {
+        "command": "rasterkick.addRasterBreakpoint",
+        "title": "Add Raster Breakpoint…",
+        "category": "RasterKick",
+        "icon": "$(debug-breakpoint-function)"
       }
     ],
     "configuration": {
@@ -976,7 +982,18 @@
         "uiTheme": "vs-dark",
         "path": "./themes/rasterkick-raster-night-color-theme.json"
       }
-    ]
+    ],
+    "views": {
+      "debug": [
+        {
+          "type": "webview",
+          "id": "rasterkick.c64",
+          "name": "C64",
+          "when": "debugType == rasterkick",
+          "icon": "$(device-desktop)"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "node esbuild.mjs",

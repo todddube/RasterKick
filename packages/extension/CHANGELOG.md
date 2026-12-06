@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Debugger: raster breakpoints and the C64 view (M3)
+
+- **Raster breakpoints** (D10): Breakpoints view → + → `raster $32`, or **RasterKick: Add Raster Breakpoint…**. Stops at the first instruction on that raster line every frame; Continue moves on to the next frame. No emulation slowdown. Function breakpoints on a label or address work too.
+- **C64 view** in Run and Debug (E1, E2): the emulator screen at every stop, Capture / Live while running, Save PNG; the VIC-II state decoded (mode, bank, addresses, colours, raster IRQ, sprites).
+- Agents: `rk_screenshot` (PNG image + the screen's text), `rk_vic_state`, and raster lines in `rk_breakpoint`.
+
 ### Examples
 
 - `examples/raster-demo` (raster interrupt copper bars, a bouncing ball sprite built at assembly time, three files) and `examples/jam-demo` (a deliberate CPU JAM), with a guided tour in `examples/README.md`. A test keeps them assembling and fully resolved.

@@ -331,3 +331,50 @@ export function parseViceInfo(body: Buffer): ViceInfo {
 export function parsePc(body: Buffer): number {
   return body.readUInt16LE(0);
 }
+
+/**
+ * Display get (84): a u32 with the length of the fields that follow it, then debug width,
+ * height, x and y offset of the inner screen, inner width and height (u16 each), bits per
+ * pixel (u8), then the buffer length (u32) and the buffer. Checked live on VICE 3.10.
+ */
+export function parseDisplay(body: Buffer): {
+  width: number;
+  height: number;
+  innerX: number;
+  innerY: number;
+  innerWidth: number;
+  innerHeight: number;
+  pixels: Uint8Array;
+} {
+  const fieldsLength = body.readUInt32LE(0);
+  const width = body.readUInt16LE(4);
+  const height = body.readUInt16LE(6);
+  const innerX = body.readUInt16LE(8);
+  const innerY = body.readUInt16LE(10);
+  const innerWidth = body.readUInt16LE(12);
+  const innerHeight = body.readUInt16LE(14);
+  const at = 4 + fieldsLength;
+  const length = body.readUInt32LE(at);
+  return {
+    width,
+    height,
+    innerX,
+    innerY,
+    innerWidth,
+    innerHeight,
+    pixels: new Uint8Array(body.subarray(at + 4, at + 4 + Math.min(length, width * height))),
+  };
+}
+
+/** Palette get (91): u16 count, then items of (size u8, r, g, b). */
+export function parsePalette(body: Buffer): [number, number, number][] {
+  const count = body.readUInt16LE(0);
+  const out: [number, number, number][] = [];
+  let at = 2;
+  for (let i = 0; i < count && at < body.length; i++) {
+    const size = body.readUInt8(at);
+    out.push([body.readUInt8(at + 1), body.readUInt8(at + 2), body.readUInt8(at + 3)]);
+    at += 1 + size;
+  }
+  return out;
+}

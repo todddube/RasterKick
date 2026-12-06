@@ -23,6 +23,8 @@ import { basename, resolve } from 'node:path';
 import {
   basicSysAddress,
   callStackFromStack,
+  decodeVic,
+  screenText,
   CpOp,
   decode,
   formatFlags,
@@ -106,6 +108,19 @@ export function parseAddressExpression(
   return labels(t);
 }
 
+/** `raster $32`, `raster:50`, `raster 0x32`, `rl $32` → the raster line (0–311). */
+export function parseRasterBreakpoint(name: string): number | undefined {
+  const m = /^\s*(?:raster|rl)\s*[: ]\s*(\$[0-9a-f]+|0x[0-9a-f]+|\d+)\s*$/i.exec(name);
+  if (!m?.[1]) return undefined;
+  const t = m[1];
+  const n = t.startsWith('$')
+    ? parseInt(t.slice(1), 16)
+    : t.toLowerCase().startsWith('0x')
+      ? parseInt(t.slice(2), 16)
+      : Number(t);
+  return n >= 0 && n <= 311 ? n : undefined;
+}
+
 function normPath(p: string): string {
   const abs = resolve(p);
   return process.platform === 'win32' || process.platform === 'darwin' ? abs.toLowerCase() : abs;
@@ -122,6 +137,10 @@ export class ViceDebugSession extends LoggingDebugSession {
   /** Checkpoint ids we own, by origin, so a new setBreakpoints call replaces the old ones. */
   private readonly sourceCheckpoints = new Map<string, number[]>();
   private instructionCheckpoints: number[] = [];
+  /** Function breakpoints: checkpoint id → raster line (raster breakpoints) or undefined (labels). */
+  private functionCheckpoints = new Map<number, number | undefined>();
+  /** Raster line of the raster breakpoint we are stopped at (Continue must leave that line first). */
+  private stoppedOnRaster: number | undefined;
   /** Load/store checkpoints currently in VICE (directive watches + the Watch view's data breakpoints). */
   private watchCheckpoints: number[] = [];
   private directiveWatches: WatchSpec[] = [];
@@ -164,6 +183,7 @@ export class ViceDebugSession extends LoggingDebugSession {
       supportsInstructionBreakpoints: true,
       supportsSteppingGranularity: true,
       supportsDataBreakpoints: true,
+      supportsFunctionBreakpoints: true,
       supportsTerminateRequest: true,
       supportsValueFormattingOptions: false,
     };
@@ -385,6 +405,60 @@ export class ViceDebugSession extends LoggingDebugSession {
     this.sendResponse(response);
   }
 
+  /**
+   * Function breakpoints (Breakpoints view → +): `raster $32` / `raster 50` stops when the
+   * raster beam reaches that line (D10); any other name is a label or address.
+   */
+  protected override async setFunctionBreakPointsRequest(
+    response: DebugProtocol.SetFunctionBreakpointsResponse,
+    args: DebugProtocol.SetFunctionBreakpointsArguments,
+  ): Promise<void> {
+    const session = this.session;
+    if (session) {
+      for (const id of this.functionCheckpoints.keys())
+        await session.deleteCheckpoint(id).catch(() => undefined);
+    }
+    this.functionCheckpoints = new Map();
+    this.userExec.delete('functions');
+    const out: DebugProtocol.Breakpoint[] = [];
+    for (const bp of args.breakpoints) {
+      const raster = parseRasterBreakpoint(bp.name);
+      if (!session) {
+        out.push({ verified: false, message: 'Not connected to VICE.' });
+        continue;
+      }
+      try {
+        if (raster !== undefined) {
+          // Any instruction while the beam is on that line. No cost to emulation speed (spike S3).
+          const extra = bp.condition ? ` && (${bp.condition})` : '';
+          const cp = await session.setCheckpoint(
+            { start: 0, end: 0xffff, op: CpOp.exec },
+            `RL == $${raster.toString(16)}${extra}`,
+          );
+          this.functionCheckpoints.set(cp.id, raster);
+          out.push({ verified: true, message: `Raster line $${raster.toString(16)} (${raster})` });
+          continue;
+        }
+        const address = parseAddressExpression(bp.name, this.labelAddress);
+        if (address === undefined) {
+          out.push({
+            verified: false,
+            message: `"${bp.name}" is not a label. Use a label, an address, or "raster $32".`,
+          });
+          continue;
+        }
+        const cp = await session.setCheckpoint({ start: address, op: CpOp.exec }, bp.condition || undefined);
+        this.functionCheckpoints.set(cp.id, undefined);
+        this.userExec.set('functions', [...(this.userExec.get('functions') ?? []), address]);
+        out.push({ verified: true, instructionReference: `0x${hex4(address)}` });
+      } catch (e) {
+        out.push({ verified: false, message: `VICE refused it: ${(e as Error).message}` });
+      }
+    }
+    response.body = { breakpoints: out };
+    this.sendResponse(response);
+  }
+
   protected override dataBreakpointInfoRequest(
     response: DebugProtocol.DataBreakpointInfoResponse,
     args: DebugProtocol.DataBreakpointInfoArguments,
@@ -556,9 +630,18 @@ export class ViceDebugSession extends LoggingDebugSession {
   private reportStop(s: StopInfo): void {
     let reason = 'pause';
     let text: string | undefined;
+    this.stoppedOnRaster = undefined;
     if (s.reason === 'breakpoint') {
       const op = s.checkpoint?.op ?? CpOp.exec;
       reason = op & CpOp.exec ? 'breakpoint' : 'data breakpoint';
+      const raster = s.checkpoint ? this.functionCheckpoints.get(s.checkpoint.id) : undefined;
+      if (raster !== undefined) {
+        reason = 'function breakpoint';
+        text = `Raster line $${raster.toString(16)} (${raster})`;
+        this.stoppedOnRaster = raster;
+      } else if (s.checkpoint && this.functionCheckpoints.has(s.checkpoint.id)) {
+        reason = 'function breakpoint';
+      }
     } else if (s.reason === 'jam') {
       reason = 'exception';
       text = `CPU JAM at $${hex4(s.pc)}: the 6510 hit a KIL opcode (often a jump into data).`;
@@ -608,7 +691,32 @@ export class ViceDebugSession extends LoggingDebugSession {
     this.memory = undefined;
     response.body = { allThreadsContinued: true };
     this.sendResponse(response);
+    await this.leaveRasterLine();
     await this.session?.resume();
+  }
+
+  /**
+   * After a raster breakpoint the condition stays true for the rest of that line: step out of
+   * the line first (a few dozen instructions), so Continue goes to the next frame.
+   */
+  private async leaveRasterLine(): Promise<void> {
+    const line = this.stoppedOnRaster;
+    const session = this.session;
+    this.stoppedOnRaster = undefined;
+    if (line === undefined || !session) return;
+    // Our raster checkpoints for this line would fire on every step: switch them off meanwhile.
+    const ids = [...this.functionCheckpoints].filter(([, l]) => l === line).map(([id]) => id);
+    this.driving = true;
+    try {
+      for (const id of ids) await session.toggleCheckpoint(id, false);
+      for (let i = 0; i < 400 && (await session.readRegisters()).LIN === line; i++) {
+        const stop = await session.stepInstruction();
+        if (stop.reason !== 'step') break; // a JAM or another breakpoint on the way
+      }
+    } finally {
+      for (const id of ids) await session.toggleCheckpoint(id, true).catch(() => undefined);
+      this.driving = false;
+    }
   }
 
   protected override async nextRequest(
@@ -808,6 +916,51 @@ export class ViceDebugSession extends LoggingDebugSession {
         variablesReference: 0,
         memoryReference: `0x${hex4(address)}`,
       };
+      this.sendResponse(response);
+    } catch (e) {
+      this.sendErrorResponse(response, 3, (e as Error).message);
+    }
+  }
+
+  // ── C64 views (custom requests) ──────────────────────────────────────────────────────
+
+  /**
+   * `rasterkick/screen`: the current frame (indexed pixels + palette).
+   * `rasterkick/vic`: VIC-II state in words, plus the text on the screen.
+   * Both also work while the program runs (VICE pauses for a moment).
+   */
+  protected override async customRequest(
+    command: string,
+    response: DebugProtocol.Response,
+    args: unknown,
+  ): Promise<void> {
+    const session = this.session;
+    if (!session) return this.sendErrorResponse(response, 2, 'Not connected to VICE.');
+    try {
+      if (command === 'rasterkick/screen') {
+        const f = await session.display();
+        response.body = {
+          width: f.width,
+          height: f.height,
+          innerX: f.innerX,
+          innerY: f.innerY,
+          innerWidth: f.innerWidth,
+          innerHeight: f.innerHeight,
+          pixels: Buffer.from(f.pixels).toString('base64'),
+          palette: f.palette,
+          running: session.isRunning,
+        };
+      } else if (command === 'rasterkick/vic') {
+        const io = await session.readMemory(0xd000, 0x2f, 'io');
+        const dd00 = (await session.readMemory(0xdd00, 1, 'io'))[0] ?? 3;
+        const bankBase = (3 - (dd00 & 3)) * 0x4000;
+        const ram = await session.readMemory(bankBase, 0x4000, 'ram');
+        const vic = decodeVic(io, dd00, (a) => ram[a - bankBase] ?? 0);
+        const screen = ram.subarray(vic.screenAddress - bankBase, vic.screenAddress - bankBase + 1000);
+        response.body = { vic, text: screenText(screen, vic.lowercase), running: session.isRunning };
+      } else {
+        return super.customRequest(command, response, args);
+      }
       this.sendResponse(response);
     } catch (e) {
       this.sendErrorResponse(response, 3, (e as Error).message);

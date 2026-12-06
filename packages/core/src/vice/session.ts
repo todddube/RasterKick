@@ -28,6 +28,8 @@ import {
   parseRegisters,
   parseRegistersAvailable,
   parseViceInfo,
+  parseDisplay,
+  parsePalette,
   registersSetBody,
   u32Body,
   type BankInfo,
@@ -38,6 +40,19 @@ import {
   type RegisterInfo,
   type ViceInfo,
 } from './protocol';
+
+export interface DisplayFrame {
+  readonly width: number;
+  readonly height: number;
+  /** Where the 320 × 200 screen starts inside the frame. */
+  readonly innerX: number;
+  readonly innerY: number;
+  readonly innerWidth: number;
+  readonly innerHeight: number;
+  /** One palette index per pixel, row by row. */
+  readonly pixels: Uint8Array;
+  readonly palette: readonly (readonly [number, number, number])[];
+}
 
 export type StopReason = 'breakpoint' | 'step' | 'pause' | 'jam' | 'entry' | 'unknown';
 
@@ -400,6 +415,22 @@ export class ViceSession extends EventEmitter<ViceSessionEvents> {
     const bankId = this.bankId(bank);
     await this.exclusive(() =>
       this.paused(() => this.monitor.request(Cmd.memorySet, memorySetBody(address, data, memspace, bankId))),
+    );
+  }
+
+  // ── screen ────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * The emulator's current frame (spec E1): 8-bit palette indexes for the whole picture
+   * including borders, where the 320×200 screen sits inside it, and the RGB palette.
+   */
+  display(): Promise<DisplayFrame> {
+    return this.exclusive(() =>
+      this.paused(async () => {
+        const d = (await this.monitor.request(Cmd.displayGet, Buffer.from([1, 0]), 10_000)).frame.body;
+        const p = (await this.monitor.request(Cmd.paletteGet, Buffer.from([1]))).frame.body;
+        return { ...parseDisplay(d), palette: parsePalette(p) };
+      }),
     );
   }
 

@@ -497,9 +497,11 @@ debugTool(
 debugTool(
   'rk_breakpoint',
   'Set or remove a breakpoint',
-  'Set (or remove) a breakpoint the user sees in the VS Code gutter: at a label, or at file + line, with an optional ' +
-    'VICE condition (A == $10, RL == $80 for raster line). Asks the user first unless they allowed agent changes.',
+  'Set (or remove) a breakpoint the user sees in VS Code: at a label, at file + line, or at a raster line ' +
+    '(rasterLine: stops at the first instruction on that line, every frame), with an optional VICE condition ' +
+    '(A == $10, X > 5). Asks the user first unless they allowed agent changes.',
   {
+    rasterLine: z.number().int().min(0).max(311).optional(),
     label: z.string().optional(),
     file: z.string().optional(),
     line: z.number().int().min(1).optional(),
@@ -524,6 +526,49 @@ debugTool(
   false,
 );
 debugTool('rk_pause', 'Pause', 'Pause the running program and return the state.', {}, false);
+debugTool(
+  'rk_vic_state',
+  'VIC-II state',
+  'The VIC-II in plain words: graphics mode, bank, screen / charset / bitmap addresses, colours, raster IRQ line, ' +
+    'enabled interrupts and all 8 sprites (position, colour, multicolor, expansion, data address), plus the text on ' +
+    'the screen. Works while the program runs.',
+  {},
+  true,
+);
+
+server.registerTool(
+  'rk_screenshot',
+  {
+    title: 'Screenshot of the C64 screen',
+    description:
+      'The C64 screen as it looks right now in the VS Code debug session (VICE), as a PNG image, plus the text on ' +
+      'the screen decoded from screen memory (cheaper to check than the image). Works while the program runs. ' +
+      'full: true includes the whole border area.',
+    inputSchema: { full: z.boolean().optional() },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  async ({ full }) => {
+    try {
+      const r = (await bridgeOnly('rk_screenshot', { full })) as {
+        png: string;
+        running: boolean;
+        mode: string;
+        screenText: string[];
+      };
+      return {
+        content: [
+          { type: 'image' as const, data: r.png, mimeType: 'image/png' },
+          {
+            type: 'text' as const,
+            text: JSON.stringify({ running: r.running, mode: r.mode, screenText: r.screenText }, null, 2),
+          },
+        ],
+      };
+    } catch (e) {
+      return failure(e);
+    }
+  },
+);
 debugTool(
   'rk_debug_start',
   'Start debugging',

@@ -3,6 +3,7 @@ import { isAbsolute, resolve } from 'node:path';
 import type { DebugProtocol } from '@vscode/debugprotocol';
 import { settings } from '../config';
 import { DEBUG_TYPE } from '../debug/debugProvider';
+import { framePng, type ScreenFrame } from '../views/c64View';
 import type { AgentLog } from './agentLog';
 
 interface StopState {
@@ -68,6 +69,7 @@ export class DebugWatcher implements vscode.Disposable {
       }),
       vscode.debug.onDidTerminateDebugSession((s) => this.forget(s.id)),
       this.crashEmitter,
+      this.changeEmitter,
     ];
   }
 
@@ -76,10 +78,16 @@ export class DebugWatcher implements vscode.Disposable {
     if (i >= 0) this.live.splice(i, 1);
     this.states.delete(id);
     this.waiters.delete(id);
+    this.changeEmitter.fire();
   }
+
+  private readonly changeEmitter = new vscode.EventEmitter<void>();
+  /** A RasterKick session stopped, continued, started or ended (views refresh on it). */
+  readonly onDidChange = this.changeEmitter.event;
 
   private set(id: string, state: StopState): void {
     this.states.set(id, state);
+    this.changeEmitter.fire();
     if (state.stopped) {
       const list = this.waiters.get(id) ?? [];
       this.waiters.delete(id);
@@ -199,6 +207,10 @@ export class DebugTools {
         return this.continue(typeof p.waitMs === 'number' ? p.waitMs : 3000);
       case 'rk_pause':
         return this.pause();
+      case 'rk_screenshot':
+        return this.screenshot(p.full === true);
+      case 'rk_vic_state':
+        return this.vicState();
       case 'rk_debug_start':
         return this.start(typeof p.file === 'string' ? p.file : undefined, p.stopOnEntry === true);
       default:
@@ -315,7 +327,47 @@ export class DebugTools {
     return { lines: await this.disassembleAt(session, ref, 0, Math.min(64, count)) };
   }
 
+  /** PNG (base64) of the screen as it looks now, plus the text on it. Works while running. */
+  private async screenshot(full: boolean): Promise<unknown> {
+    const session = this.session();
+    const frame = (await session.customRequest('rasterkick/screen')) as ScreenFrame;
+    const vic = (await session.customRequest('rasterkick/vic')) as { vic: { mode: string }; text: string[] };
+    return {
+      png: framePng(frame, 1, full).toString('base64'),
+      running: frame.running,
+      mode: vic.vic.mode,
+      screenText: vic.text,
+    };
+  }
+
+  private async vicState(): Promise<unknown> {
+    const session = this.session();
+    return session.customRequest('rasterkick/vic');
+  }
+
   private async breakpoint(p: Record<string, unknown>): Promise<unknown> {
+    if (typeof p.rasterLine === 'number') {
+      const line = p.rasterLine;
+      const name = `raster $${line.toString(16)}`;
+      const existing = vscode.debug.breakpoints.filter(
+        (b): b is vscode.FunctionBreakpoint =>
+          b instanceof vscode.FunctionBreakpoint && b.functionName === name,
+      );
+      if (p.remove === true) {
+        await this.gate(`remove the raster breakpoint at line ${line}`);
+        vscode.debug.removeBreakpoints(existing);
+        return { removed: existing.length, rasterLine: line };
+      }
+      await this.gate(`set a raster breakpoint at line ${line} ($${line.toString(16)})`);
+      vscode.debug.removeBreakpoints(existing);
+      vscode.debug.addBreakpoints([
+        new vscode.FunctionBreakpoint(name, true, (p.condition as string) || undefined),
+      ]);
+      return {
+        set: name,
+        note: 'Shown in the Breakpoints view. Stops at the first instruction on that raster line, every frame.',
+      };
+    }
     let uri: vscode.Uri | undefined;
     let line: number | undefined;
     if (typeof p.label === 'string' && p.label) {

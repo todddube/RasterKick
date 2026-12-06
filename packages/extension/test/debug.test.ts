@@ -29,6 +29,8 @@ class DapClient {
         this.waiting.delete(r.request_seq);
       } else if (msg.type === 'event') {
         const e = msg as DebugProtocol.Event;
+        if (process.env.RK_DAP_TRACE)
+          console.error('EVENT', e.event, JSON.stringify(e.body ?? {}).slice(0, 200));
         const w = this.eventWaiters.find((x) => x.name === e.event);
         if (w) {
           this.eventWaiters = this.eventWaiters.filter((x) => x !== w);
@@ -139,6 +141,7 @@ describe.skipIf(!live)('ViceDebugSession against a real VICE', () => {
       video: 'ntsc',
       cwd: dir,
       viceArgs: ['+sound'],
+      trace: !!process.env.RK_DAP_TRACE,
     });
     await dap.event('initialized');
     const bps = await dap.request<DebugProtocol.SetBreakpointsResponse>('setBreakpoints', {
@@ -246,6 +249,41 @@ describe.skipIf(!live)('ViceDebugSession against a real VICE', () => {
     await dap.request('continue', { threadId: 1 });
     const e = await stopped();
     expect(e.body.reason).toBe('data breakpoint');
+  });
+
+  it('stops at a raster line with a function breakpoint, and again on the next frame', async () => {
+    await dap.request('setDataBreakpoints', { breakpoints: [] });
+    const set = await dap.request<DebugProtocol.SetFunctionBreakpointsResponse>('setFunctionBreakpoints', {
+      breakpoints: [{ name: 'raster $32' }, { name: 'nosuchlabel' }],
+    });
+    expect(set.body.breakpoints[0]).toMatchObject({ verified: true });
+    expect(set.body.breakpoints[1]?.verified).toBe(false);
+    for (let i = 0; i < 2; i++) {
+      await dap.request('continue', { threadId: 1 });
+      const e = await stopped();
+      expect(e.body).toMatchObject({ reason: 'function breakpoint', description: 'Raster line $32 (50)' });
+      const scopes = await dap.request<DebugProtocol.ScopesResponse>('scopes', { frameId: 0 });
+      const regs = await dap.request<DebugProtocol.VariablesResponse>('variables', {
+        variablesReference: scopes.body.scopes[0]!.variablesReference,
+      });
+      expect(regs.body.variables.find((v) => v.name === 'Raster line')?.value).toBe('50');
+    }
+    await dap.request('setFunctionBreakpoints', { breakpoints: [] });
+  });
+
+  it('grabs the screen and decodes the VIC-II', async () => {
+    const screen = await dap.request<DebugProtocol.Response>('rasterkick/screen');
+    expect(screen.body).toMatchObject({ innerWidth: 320, innerHeight: 200 });
+    const pixels = Buffer.from((screen.body as { pixels: string }).pixels, 'base64');
+    expect(pixels.length).toBe(
+      (screen.body as { width: number }).width * (screen.body as { height: number }).height,
+    );
+    expect((screen.body as { palette: unknown[] }).palette).toHaveLength(16);
+    const vic = await dap.request<DebugProtocol.Response>('rasterkick/vic');
+    const body = vic.body as { vic: { mode: string; screenAddress: number; bank: number }; text: string[] };
+    expect(body.vic).toMatchObject({ mode: 'standard text', screenAddress: 0x0400, bank: 0 });
+    expect(body.text[0]?.[0]).toBe('C'); // the program stores 3 (screen code "C") at $0400
+    expect(body.text.join('\n')).toContain('READY.');
   });
 
   it('pauses a running program', async () => {

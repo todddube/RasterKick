@@ -71,8 +71,10 @@ describe.skipIf(!existsSync(SERVER))('RasterKick MCP server', () => {
       'rk_pause',
       'rk_peek',
       'rk_project_info',
+      'rk_screenshot',
       'rk_step',
       'rk_symbols',
+      'rk_vic_state',
     ]);
     const readOnly = tools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
     expect(readOnly).toEqual(

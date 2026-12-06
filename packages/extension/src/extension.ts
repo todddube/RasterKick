@@ -26,6 +26,7 @@ import { RunService } from './run';
 import { StatusBar, showMenu, toggleVideoStandard } from './statusBar';
 import { SetupPanel } from './setup/setupPanel';
 import { RasterKickTaskProvider } from './tasks';
+import { C64ViewProvider } from './views/c64View';
 import { Toolchain } from './toolchain';
 
 /**
@@ -111,6 +112,22 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     agentLog,
     debugWatcher,
     debugWatcher.onCrash((e) => void offerCrashHelp(e.description)),
+    vscode.window.registerWebviewViewProvider(
+      C64ViewProvider.id,
+      new C64ViewProvider(context, debugWatcher),
+      {
+        webviewOptions: { retainContextWhenHidden: false },
+      },
+    ),
+    command('rasterkick.addRasterBreakpoint', async () => {
+      const line = await vscode.window.showInputBox({
+        title: 'Raster breakpoint',
+        prompt: 'Stop when the raster beam reaches this line ($32, 0x32 or 50; NTSC 0–262, PAL 0–311)',
+        validateInput: (v) =>
+          /^(\$[0-9a-f]+|0x[0-9a-f]+|\d+)$/i.test(v.trim()) ? undefined : 'A number: $32, 0x32 or 50',
+      });
+      if (line) vscode.debug.addBreakpoints([new vscode.FunctionBreakpoint(`raster ${line.trim()}`)]);
+    }),
     command('rasterkick.whyDidItCrash', () => explainDebugState(debugTools, agentLog, true)),
     command('rasterkick.explainDebugState', () => explainDebugState(debugTools, agentLog, false)),
     vscode.languages.registerCodeActionsProvider({ language: 'kickass' }, new FixWithAgentProvider(), {

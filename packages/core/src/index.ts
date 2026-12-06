@@ -23,3 +23,5 @@ export * from './lang/program';
 export * from './lang/catalog';
 export * from './c64/registers';
 export * from './ai/knowledge';
+export * from './c64/vic';
+export * from './c64/png';

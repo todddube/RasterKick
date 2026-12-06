@@ -416,6 +416,21 @@ suite('RasterKick run (opt-in, launches emulators)', function () {
         );
         state = await call('rk_continue', { waitMs: 10000 });
         assert.strictEqual(state.location.line, 7, JSON.stringify(state.location)); // loop: inc BORDER
+        // The screen as an image plus its text, and the VIC-II state.
+        const shot = await client.callTool({ name: 'rk_screenshot', arguments: {} });
+        assert.strictEqual(shot.content[0].type, 'image');
+        assert.ok(Buffer.from(shot.content[0].data, 'base64').subarray(1, 4).toString() === 'PNG');
+        assert.ok(JSON.parse(shot.content[1].text).screenText.join('\n').includes('READY.'));
+        const vic = await call('rk_vic_state');
+        assert.strictEqual(vic.vic.screenAddress, 0x0400);
+        // A raster breakpoint set by the agent, on a program without .break directives.
+        await vscode.debug.stopDebugging();
+        await open('lsp/main.asm');
+        state = await call('rk_debug_start', { file: 'lsp/main.asm', stopOnEntry: true });
+        await call('rk_breakpoint', { rasterLine: 100 });
+        state = await call('rk_continue', { waitMs: 10000 });
+        assert.match(state.description ?? '', /Raster line \$64/, JSON.stringify(state));
+        assert.strictEqual(state.registers['Raster line'], '100');
       } finally {
         tracker.dispose();
         await client.close();
