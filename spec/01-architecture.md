@@ -86,6 +86,8 @@ interface DebugBackend {
 
 ### ViceBackend
 
+> **Shipped in M2** as `core/src/vice/` (`protocol.ts` codec, `monitor.ts` connection, `session.ts` state machine) plus the DAP adapter in `extension/src/debug/viceDebugSession.ts`. It talks to `ViceSession` directly for now; the `DebugBackend` interface is introduced when the RetroDebugger backend (M3) needs it. VICE 3.10 behaviour it relies on: research/03 §1.
+
 - **Codec:** frame encode/decode, a request-id map, and an event stream. Port the _design_ of `vscode-cc65-debugger/src/dbg/binary-dto.ts` (MIT, typed). Cross-check behaviour against vs64's `debug_vice.js`.
 - **Launch:**
   - Spawn the resolved `x64sc` (the `bin/` wrapper on macOS) with an argument array and `shell:false`.

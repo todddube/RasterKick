@@ -38,7 +38,11 @@ Errors and warnings appear in the **Problems** panel at the exact spot, includin
 
 Press **Ctrl+F5** to build and run. The status bar shows where Run goes and the video standard, for example `▶ VICE · NTSC`; click it to switch. See [Running](running.md).
 
-## 6. Connect an AI agent (optional)
+## 6. Debug
+
+Click in the gutter next to a line of code to set a breakpoint and press **F5**. RasterKick builds, starts VICE and stops there; step with F10 / F11 / ⇧F11 and look at registers, labels and memory in the Variables view. See [Debugging](debugging.md).
+
+## 7. Connect an AI agent (optional)
 
 RasterKick gives agents tools to build your project and read its problems. GitHub Copilot gets them automatically; for Claude Code run **RasterKick: Connect an AI Agent (MCP)…**. See [AI agents](ai-agents.md).
 

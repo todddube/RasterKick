@@ -36,6 +36,7 @@ Settings come from four places. Where they overlap, the higher row wins:
 | -------------------------------- | ----------------------------------------------- | -------- | -------------------------------------------------------------- |
 | `run.target`                     | `"vice"\|"retrodebugger"\|"ultimate"\|"custom"` | `"vice"` | what **Run** (Ctrl+F5) uses                                    |
 | `debug.backend`                  | `"vice"\|"retrodebugger"`                       | `"vice"` | what **Debug** (F5) uses when launch.json doesn't say          |
+| `debug.trace`                    | bool                                            | `false`  | log every VICE binary monitor message to the Debug Console     |
 | `video.standard`                 | `"ntsc"\|"pal"`                                 | `"ntsc"` | owner's hardware is NTSC; drives timing views + emulator flags |
 | `emulator.reuse`                 | bool                                            | `true`   | reload into a running emulator instead of spawning a new one   |
 | `emulator.keepRunningAfterDebug` | bool                                            | `false`  |                                                                |
@@ -97,6 +98,8 @@ Settings come from four places. Where they overlap, the higher row wins:
 
 ## `launch.json` examples
 
+**Shipped (M2, VICE):** F5 needs no launch.json. Options: `main` (any .asm of the project; default the active editor), `build` (default true), `program` + `debugInfo` (debug an existing .prg/.dbg instead of building), `stopOnEntry`, `entry` (label or `$addr`, default `start`), `useDirectives` (`.break`/`.watch`, default true), `video`, `viceArgs`. User guide: [debugging.md](../packages/extension/docs/debugging.md). The RetroDebugger and `attach` configurations below are **planned (M3)**; `backend` is not read yet (the `debug.backend` setting is).
+
 ```jsonc
 {
   "version": "0.2.0",
@@ -105,8 +108,7 @@ Settings come from four places. Where they overlap, the higher row wins:
       "name": "Debug in VICE (NTSC)",
       "type": "rasterkick",
       "request": "launch",
-      "backend": "vice",
-      "program": "${workspaceFolder}/spritemove/main.asm", // .asm = build first; .prg = just run
+      "main": "${workspaceFolder}/spritemove/main.asm", // build this project first
       "video": "ntsc",
       "stopOnEntry": false,
     },
