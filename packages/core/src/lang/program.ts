@@ -103,14 +103,6 @@ export class Program {
     return this.parsed.get(path);
   }
 
-  /** Where `#import "x"` in `from` leads. */
-  importTarget(from: string, imp: ImportDirective): string | undefined {
-    const dir = dirname(from);
-    return this.files.find(
-      (f) => f === resolve(dir, imp.path) || f.endsWith(`/${imp.path.replace(/^\.\//, '')}`),
-    );
-  }
-
   /** The innermost scope containing `p`. */
   scopeAt(path: string, p: Position): number {
     const f = this.parsed.get(path);

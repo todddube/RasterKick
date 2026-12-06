@@ -1,11 +1,15 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lex, parseKickAss, ParseCache, planRename, Program, type Position } from '../src';
 
 const at = (line: number, character: number): Position => ({ line, character });
 
 /** A tiny in-memory project: main.asm imports lib/util.asm. */
+/** Test paths in the platform's own form (C:\\p\\main.asm on Windows). */
+const P = (p: string): string => resolve(p);
+
 const FILES: Record<string, string> = {
-  '/p/main.asm': `#import "lib/util.asm"
+  [P('/p/main.asm')]: `#import "lib/util.asm"
 BasicUpstart2(start)
 .const BORDER = $d020
 // Entry point.
@@ -36,7 +40,7 @@ pixel: .byte 0
 }
     lda gfx.pixel
 `,
-  '/p/lib/util.asm': `#importonce
+  [P('/p/lib/util.asm')]: `#importonce
 // Clears the screen.
 clear:
     ldx #0
@@ -50,7 +54,7 @@ clear:
 };
 
 const read = (p: string): string | undefined => FILES[p];
-const program = (): Program => new Program('/p/main.asm', read, new ParseCache());
+const program = (): Program => new Program(P('/p/main.asm'), read, new ParseCache());
 
 describe('lexer', () => {
   it('handles comments, strings, numbers, directives, preprocessor and member access', () => {
@@ -84,7 +88,7 @@ describe('lexer', () => {
 });
 
 describe('parser', () => {
-  const f = parseKickAss(FILES['/p/main.asm']!);
+  const f = parseKickAss(FILES[P('/p/main.asm')]!);
   const names = (kind: string): string[] => f.symbols.filter((s) => s.kind === kind).map((s) => s.name);
 
   it('finds definitions of every kind', () => {
@@ -133,18 +137,23 @@ describe('root-scope names and else', () => {
 
 describe('Program', () => {
   it('follows #import, including from library directories', () => {
-    expect(program().files).toEqual(['/p/main.asm', '/p/lib/util.asm']);
+    expect(program().files).toEqual([P('/p/main.asm'), P('/p/lib/util.asm')]);
     const viaLib = new Program(
-      '/q/main.asm',
-      (p) => (p === '/q/main.asm' ? '#import "util.asm"\n' : FILES[p.replace('/lib2', '/p/lib')]),
+      P('/q/main.asm'),
+      (p) =>
+        p === P('/q/main.asm')
+          ? '#import "util.asm"\n'
+          : p === P('/lib2/util.asm')
+            ? FILES[P('/p/lib/util.asm')]
+            : undefined,
       new ParseCache(),
-      ['/lib2'],
+      [P('/lib2')],
     );
-    expect(viaLib.files).toEqual(['/q/main.asm', '/lib2/util.asm']);
+    expect(viaLib.files).toEqual([P('/q/main.asm'), P('/lib2/util.asm')]);
     expect(
       new Program(
-        '/q/main.asm',
-        (p) => (p === '/q/main.asm' ? '#import "nope.asm"\n' : undefined),
+        P('/q/main.asm'),
+        (p) => (p === P('/q/main.asm') ? '#import "nope.asm"\n' : undefined),
         new ParseCache(),
       ).missingImports,
     ).toHaveLength(1);
@@ -152,41 +161,41 @@ describe('Program', () => {
 
   it('goes to definitions across files, into scopes and namespaces', () => {
     const p = program();
-    expect(p.definitionAt('/p/main.asm', at(7, 9))).toMatchObject({
-      file: '/p/lib/util.asm',
+    expect(p.definitionAt(P('/p/main.asm'), at(7, 9))).toMatchObject({
+      file: P('/p/lib/util.asm'),
       item: { name: 'clear' },
     });
-    expect(p.definitionAt('/p/main.asm', at(8, 15))?.item.name).toBe('inner'); // jsr outer.inner (on "inner")
-    expect(p.definitionAt('/p/main.asm', at(8, 9))?.item.name).toBe('outer');
-    expect(p.definitionAt('/p/main.asm', at(29, 12))?.item.name).toBe('pixel'); // lda gfx.pixel
-    expect(p.definitionAt('/p/main.asm', at(21, 10))?.item).toMatchObject({
+    expect(p.definitionAt(P('/p/main.asm'), at(8, 15))?.item.name).toBe('inner'); // jsr outer.inner (on "inner")
+    expect(p.definitionAt(P('/p/main.asm'), at(8, 9))?.item.name).toBe('outer');
+    expect(p.definitionAt(P('/p/main.asm'), at(29, 12))?.item.name).toBe('pixel'); // lda gfx.pixel
+    expect(p.definitionAt(P('/p/main.asm'), at(21, 10))?.item).toMatchObject({
       name: 'color',
       kind: 'parameter',
     });
-    expect(p.definitionAt('/p/main.asm', at(22, 9))?.item.name).toBe('BORDER'); // inside the macro
+    expect(p.definitionAt(P('/p/main.asm'), at(22, 9))?.item.name).toBe('BORDER'); // inside the macro
   });
 
   it('resolves multi-labels by direction', () => {
     const p = program();
-    expect(p.definitionAt('/p/main.asm', at(11, 9))?.item.range.start.line).toBe(10); // bne !-
-    expect(p.definitionAt('/p/main.asm', at(12, 9))?.item.range.start.line).toBe(14); // beq !+
-    expect(p.definitionAt('/p/lib/util.asm', at(8, 9))?.item.name).toBe('loop'); // bne !loop-
+    expect(p.definitionAt(P('/p/main.asm'), at(11, 9))?.item.range.start.line).toBe(10); // bne !-
+    expect(p.definitionAt(P('/p/main.asm'), at(12, 9))?.item.range.start.line).toBe(14); // beq !+
+    expect(p.definitionAt(P('/p/lib/util.asm'), at(8, 9))?.item.name).toBe('loop'); // bne !loop-
   });
 
   it('finds every reference, across files', () => {
     const p = program();
-    const border = p.definitionAt('/p/main.asm', at(2, 8))!;
+    const border = p.definitionAt(P('/p/main.asm'), at(2, 8))!;
     const refs = p.references(border, false).map((r) => r.item.start.line);
     expect(refs).toEqual([6, 9, 22]);
-    const clear = p.definitionAt('/p/lib/util.asm', at(2, 1))!;
-    expect(p.references(clear, true).map((r) => r.file)).toEqual(['/p/lib/util.asm', '/p/main.asm']);
+    const clear = p.definitionAt(P('/p/lib/util.asm'), at(2, 1))!;
+    expect(p.references(clear, true).map((r) => r.file)).toEqual([P('/p/lib/util.asm'), P('/p/main.asm')]);
   });
 
   it('renames across files and refuses clashes and bad names', () => {
     const p = program();
-    const inner = p.definitionAt('/p/main.asm', at(16, 1))!;
+    const inner = p.definitionAt(P('/p/main.asm'), at(16, 1))!;
     expect(planRename(p, inner, 'deep').edits.map((e) => e.item.start.line)).toEqual([16, 8]);
-    const start = p.definitionAt('/p/main.asm', at(4, 1))!;
+    const start = p.definitionAt(P('/p/main.asm'), at(4, 1))!;
     expect(planRename(p, start, 'loop').error).toMatch(/already defined/);
     expect(planRename(p, start, 'clear').error).toMatch(/already defined/); // in the imported file
     expect(planRename(p, start, '9lives').error).toMatch(/not a valid/);
@@ -194,7 +203,7 @@ describe('Program', () => {
 
   it('lists the symbols visible at a position, innermost first', () => {
     const p = program();
-    const names = p.visibleAt('/p/main.asm', at(21, 4)).map((s) => s.item.name);
+    const names = p.visibleAt(P('/p/main.asm'), at(21, 4)).map((s) => s.item.name);
     expect(names[0]).toBe('color');
     expect(names).toEqual(expect.arrayContaining(['BORDER', 'start', 'clear', 'gfx']));
     expect(names).not.toContain('inner');
