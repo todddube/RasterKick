@@ -46,6 +46,8 @@ suite('RasterKick smoke', () => {
       'rasterkick.menu',
       'rasterkick.openSetup',
       'rasterkick.openDocs',
+      'rasterkick.sendToUltimate',
+      'rasterkick.addRasterBreakpoint',
     ]) {
       assert.ok(commands.includes(id), `missing command ${id}`);
     }
@@ -152,6 +154,45 @@ suite('RasterKick smoke', () => {
         assert.ok(diags.some((d) => /nowhere/.test(d.message)));
       } finally {
         await client.close();
+      }
+    },
+  );
+});
+
+suite('RasterKick Ultimate', function () {
+  this.timeout(60000);
+  (hasKickAss ? test : test.skip)(
+    'Send to Ultimate builds and POSTs the .prg to runners:run_prg',
+    async () => {
+      const http = require('node:http');
+      const seen = [];
+      const server = http.createServer((req, res) => {
+        const chunks = [];
+        req.on('data', (c) => chunks.push(c));
+        req.on('end', () => {
+          seen.push({ method: req.method, url: req.url, body: Buffer.concat(chunks) });
+          res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"errors":[]}');
+        });
+      });
+      await new Promise((r) => server.listen(0, '127.0.0.1', r));
+      const cfg = vscode.workspace.getConfiguration('rasterkick');
+      await cfg.update(
+        'ultimate.host',
+        `127.0.0.1:${server.address().port}`,
+        vscode.ConfigurationTarget.Global,
+      );
+      try {
+        await open('hello.asm');
+        await vscode.commands.executeCommand('rasterkick.sendToUltimate');
+        const end = Date.now() + 20000;
+        while (!seen.length && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
+        assert.strictEqual(seen[0]?.url, '/v1/runners:run_prg');
+        assert.strictEqual(seen[0].method, 'POST');
+        const prg = fs.readFileSync(path.join(FIXTURES, 'bin', 'hello.prg'));
+        assert.ok(seen[0].body.equals(prg), 'the posted bytes are not the built .prg');
+      } finally {
+        await cfg.update('ultimate.host', undefined, vscode.ConfigurationTarget.Global);
+        server.close();
       }
     },
   );

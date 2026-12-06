@@ -76,7 +76,7 @@ VICE 3.10 quirks found while building this (research/03 §1): acks and events ar
 
 ## M3: RetroDebugger live + C64 views + deploy (2–3 weeks)
 
-**Status (2026-12-06):** D10 raster breakpoints ✅, E1 screen view ✅, E2 VIC-II panel ✅, `rk_screenshot` / `rk_vic_state` ✅. Next: F1 Send to Ultimate, the RetroDebugger live backend (needs S2), B5/B6, the Agent Plugin.
+**Status (2026-12-06):** D10 raster breakpoints ✅, E1 screen view ✅, E2 VIC-II panel ✅, `rk_screenshot` / `rk_vic_state` ✅. F1 Send to Ultimate ✅ (REST, discovery, secret password, `rk_deploy_ultimate`; tested against a fake device, the owner's U2+ not yet: S6). FTP transport not built (REST covers upload + run). Next: the RetroDebugger live backend (needs S2), B5/B6, the Agent Plugin.
 
 - **RetroDebuggerBackend (live WS mode)** behind the same DAP. Raster breakpoints D10. Disassembly D8.
 - E1 screen view, E2 VIC-II panel. B5 post-build, B6 memory map.

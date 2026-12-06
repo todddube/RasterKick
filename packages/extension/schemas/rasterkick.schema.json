@@ -18,24 +18,30 @@
     },
     "libdirs": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "description": "Kick Assembler -libdir directories, relative to this file."
     },
     "defines": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "description": "Preprocessor symbols (-define NAME)."
     },
     "kickassArgs": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "description": "Extra Kick Assembler arguments for this project."
     },
     "run": {
       "type": "object",
       "properties": {
         "target": {
-          "enum": ["vice", "retrodebugger", "custom"],
+          "enum": ["vice", "retrodebugger", "ultimate", "custom"],
           "description": "Overrides rasterkick.run.target."
         }
       },
@@ -44,7 +50,10 @@
     "debug": {
       "type": "object",
       "properties": {
-        "backend": { "enum": ["vice", "retrodebugger"], "description": "Overrides rasterkick.debug.backend." }
+        "backend": {
+          "enum": ["vice", "retrodebugger"],
+          "description": "Overrides rasterkick.debug.backend."
+        }
       },
       "additionalProperties": false
     },
@@ -55,8 +64,15 @@
         "type": "object",
         "required": ["run"],
         "properties": {
-          "run": { "type": "string" },
-          "args": { "type": "array", "items": { "type": "string" } }
+          "run": {
+            "type": "string"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     }

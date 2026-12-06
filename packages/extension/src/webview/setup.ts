@@ -174,6 +174,7 @@ function render(): void {
         radios('run.target', [
           ['vice', 'VICE'],
           ['retrodebugger', 'RetroDebugger'],
+          ['ultimate', 'Ultimate (real C64)'],
           ['custom', 'Custom command'],
         ]),
       )}
@@ -285,6 +286,16 @@ function render(): void {
       ${field('Defines (one per line)', 'kickass.defines', list('kickass.defines', 'DEBUG'))}
       ${field('Extra Kick Assembler arguments', 'kickass.args', list('kickass.args', '-warningsoff'))}
       ${field('Custom run command arguments', 'custom.args', list('custom.args', '${prg}'), 'Variables: <code>${prg}</code> <code>${dbg}</code> <code>${vs}</code> <code>${projectDir}</code> <code>${video}</code>')}
+    </section>
+    <section class="card">
+      <h3>Ultimate II+ / Ultimate 64</h3>
+      ${field('Address', 'ultimate.host', text('ultimate.host', 'c64u.local or 192.168.1.64'), 'Firmware 3.11 or later. Hostnames ending in .local need firmware 3.12.')}
+      ${check('ultimate.runAfterUpload', 'Run the program after sending it')}
+      <div class="toolbar">
+        <vscode-button data-action="command" data-id="rasterkick.chooseUltimate" icon="search" secondary>Find on network</vscode-button>
+        <vscode-button data-action="command" data-id="rasterkick.testUltimate" icon="plug" secondary>Test</vscode-button>
+        <vscode-button data-action="command" data-id="rasterkick.setUltimatePassword" icon="key" secondary>Password…</vscode-button>
+      </div>
     </section>
   </div>`;
   if (focusedId) (app.querySelector(`[data-id="${CSS.escape(focusedId)}"]`) as HTMLElement | null)?.focus();

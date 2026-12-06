@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Send to Ultimate (M3)
+
+- **RasterKick: Send to Ultimate** builds and sends the program to an Ultimate II+ / Ultimate 64 (REST API, firmware 3.11+), which runs it. **Ultimate** is also a run target (Ctrl+F5).
+- **Find on network** (the Ultimate's Ident service), **Test Ultimate Connection**, **Set Ultimate Password** (secret storage), an Ultimate card in the Setup panel. Settings `rasterkick.ultimate.host`, `rasterkick.ultimate.runAfterUpload`.
+- Agents: `rk_deploy_ultimate`, which asks you every time.
+
 ### Debugger: raster breakpoints and the C64 view (M3)
 
 - **Raster breakpoints** (D10): Breakpoints view → + → `raster $32`, or **RasterKick: Add Raster Breakpoint…**. Stops at the first instruction on that raster line every frame; Continue moves on to the next frame. No emulation slowdown. Function breakpoints on a label or address work too.

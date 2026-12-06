@@ -21,6 +21,7 @@ import type { BuildOutcome, BuildService } from './build';
 import { pathSetting, settings, strings, type RunTarget } from './config';
 import { projectRunTarget, projectVideo, resolveProject } from './project';
 import { MissingToolError, reportMissingTool, type Toolchain } from './toolchain';
+import type { UltimateService } from './ultimate';
 
 /**
  * Runs builds in an emulator (D1). Keeps a handle to each VICE it starts (per project) so it
@@ -33,6 +34,7 @@ export class RunService implements vscode.Disposable {
     private readonly toolchain: Toolchain,
     private readonly builds: BuildService,
     private readonly output: vscode.OutputChannel,
+    private readonly ultimate: UltimateService,
   ) {}
 
   /** Build the active project, then run it (Ctrl+F5). */
@@ -66,6 +68,7 @@ export class RunService implements vscode.Disposable {
     try {
       if (chosen === 'vice') await this.runVice(outcome);
       else if (chosen === 'retrodebugger') await this.runRetroDebugger(outcome);
+      else if (chosen === 'ultimate') await this.ultimate.send(outcome);
       else await this.runCustom(outcome);
     } catch (e) {
       if (e instanceof MissingToolError) await reportMissingTool(e);

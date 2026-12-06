@@ -525,6 +525,14 @@ debugTool(
   { waitMs: z.number().int().min(0).max(30000).optional() },
   false,
 );
+debugTool(
+  'rk_deploy_ultimate',
+  'Send to the Ultimate (real C64)',
+  "Build the project and send the program to the user's Ultimate II+ / Ultimate 64 over the network, where it runs. " +
+    'Real hardware: VS Code asks the user every time.',
+  { ...fileArg },
+  false,
+);
 debugTool('rk_pause', 'Pause', 'Pause the running program and return the state.', {}, false);
 debugTool(
   'rk_vic_state',

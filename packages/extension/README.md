@@ -15,6 +15,7 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
   - VICE starts with your labels in the monitor, and running again replaces its window instead of opening another.
   - RetroDebugger reloads into the open window, with your source (`.dbg`) and your breakpoints.
 - **Edit** with a language server: problems while you type, go to definition and rename across `#import`s, outline, hovers that explain mnemonics (cycles, flags) and hardware registers (`$d020` → border color), completion with macro parameters.
+- **Send to Ultimate**: build and run on your real C64 (Ultimate II+ / Ultimate 64, found on the network).
 - **Debug** (F5) in VICE: gutter, conditional and **raster-line** breakpoints, `.break` / `.watch`, watchpoints on labels, a **C64 view** with the live screen and the decoded VIC-II, step over / into / out by source line, registers, labels, VIC-II registers, memory in the hex editor, and a disassembly view.
 - **NTSC first:** 17095 cycles per frame by default; switch to PAL per project.
 - **Setup panel** (_RasterKick: Open Setup_): every path and option on one page, with auto-detect, live version checks and per-OS paths for synced settings. Import your settings from `kickass-c64`, `kickassembler`, `kickass-studio`, `x16-kickAss` or `vs64`.

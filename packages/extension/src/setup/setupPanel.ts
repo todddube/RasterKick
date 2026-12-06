@@ -48,6 +48,8 @@ const PANEL_SETTINGS = [
   'retrodebugger.layoutsFile',
   'retrodebugger.args',
   'custom.args',
+  'ultimate.host',
+  'ultimate.runAfterUpload',
 ] as const;
 
 const PANEL_TOOLS: readonly ToolKey[] = ALL_TOOLS.filter((k) => TOOL_SETTING[k] !== undefined);

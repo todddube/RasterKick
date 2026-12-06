@@ -169,6 +169,27 @@
         "title": "Add Raster Breakpoint…",
         "category": "RasterKick",
         "icon": "$(debug-breakpoint-function)"
+      },
+      {
+        "command": "rasterkick.sendToUltimate",
+        "title": "Send to Ultimate",
+        "category": "RasterKick",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "rasterkick.chooseUltimate",
+        "title": "Choose Ultimate (find on network)…",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.setUltimatePassword",
+        "title": "Set Ultimate Password…",
+        "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.testUltimate",
+        "title": "Test Ultimate Connection",
+        "category": "RasterKick"
       }
     ],
     "configuration": {
@@ -289,6 +310,7 @@
           "enum": [
             "vice",
             "retrodebugger",
+            "ultimate",
             "custom"
           ],
           "default": "vice",
@@ -297,6 +319,7 @@
           "enumDescriptions": [
             "VICE (x64sc).",
             "RetroDebugger (source view from the .dbg file).",
+            "Send to your Ultimate II+ / Ultimate 64 over the network (rasterkick.ultimate.host).",
             "The command in `rasterkick.custom.command`."
           ]
         },
@@ -690,6 +713,19 @@
           "default": true,
           "order": 5,
           "markdownDescription": "Retro look in the Setup panel: a C64 boot-screen banner with moving raster bars, and raster-striped headings. The bars stand still when your system asks for reduced motion. For the editor itself, try the **RasterKick C64** and **RasterKick Raster Night** colour themes."
+        },
+        "rasterkick.ultimate.host": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "order": 60,
+          "markdownDescription": "Your Ultimate II+ / Ultimate 64 on the network: a hostname (`c64u.local`, firmware 3.12+) or an IP address. Leave empty and **RasterKick: Send to Ultimate** looks for it on the network. Needs firmware 3.11 or later (REST API). The network password is kept in VS Code’s secret storage: **RasterKick: Set Ultimate Password**. See [Running](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/running.md#ultimate)."
+        },
+        "rasterkick.ultimate.runAfterUpload": {
+          "type": "boolean",
+          "default": true,
+          "order": 61,
+          "markdownDescription": "Run the program after sending it (off: only load it, then type `RUN` yourself)."
         }
       }
     },

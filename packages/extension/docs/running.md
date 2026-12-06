@@ -33,6 +33,25 @@ Running again closes the VICE that RasterKick opened for this project first (`vi
 
 The exact command line is printed in the **RasterKick** output channel.
 
+## Ultimate
+
+**RasterKick: Send to Ultimate** builds the project and sends the program to your Ultimate II+ or Ultimate 64 over the network, where it runs (turn off `rasterkick.ultimate.runAfterUpload` to only load it). Pick **Ultimate** as the run target and **Ctrl+F5** does the same.
+
+| Command                                            | What it does                                                                                                               |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **RasterKick: Send to Ultimate**                   | Build and send. The first time, it looks for Ultimates on the network and asks which one.                                  |
+| **RasterKick: Choose Ultimate (find on network)…** | Lists the Ultimates that answer (name, model, firmware), or lets you type an address. Saved in `rasterkick.ultimate.host`. |
+| **RasterKick: Test Ultimate Connection**           | Shows the model, firmware and name of the Ultimate at that address.                                                        |
+| **RasterKick: Set Ultimate Password…**             | The Ultimate's network password, kept in VS Code's secret storage (not in settings).                                       |
+
+Needs:
+
+- firmware **3.11** or later (the REST API); a network password needs 3.12;
+- names like `c64u.local` need firmware 3.12 (set the name in the Ultimate's menu: Network → Host Name); an IP address always works;
+- **Find on network** needs the Ultimate's Ident service, which is on by default.
+
+The Setup panel has the same under **Ultimate II+ / Ultimate 64**.
+
 ## RetroDebugger
 
 RetroDebugger has its own debugger UI: disassembly, memory, VIC-II views and a source view. RasterKick starts it with the program and, by default:

@@ -63,6 +63,7 @@ describe.skipIf(!existsSync(SERVER))('RasterKick MCP server', () => {
       'rk_continue',
       'rk_debug_start',
       'rk_debug_state',
+      'rk_deploy_ultimate',
       'rk_diagnostics',
       'rk_disassemble',
       'rk_explain_opcode',
@@ -80,7 +81,13 @@ describe.skipIf(!existsSync(SERVER))('RasterKick MCP server', () => {
     expect(readOnly).toEqual(
       expect.arrayContaining(['rk_project_info', 'rk_symbols', 'rk_memory_map', 'rk_debug_state', 'rk_peek']),
     );
-    for (const changer of ['rk_breakpoint', 'rk_step', 'rk_continue', 'rk_debug_start']) {
+    for (const changer of [
+      'rk_breakpoint',
+      'rk_step',
+      'rk_continue',
+      'rk_debug_start',
+      'rk_deploy_ultimate',
+    ]) {
       expect(readOnly).not.toContain(changer);
     }
   });

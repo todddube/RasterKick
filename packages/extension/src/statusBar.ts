@@ -6,6 +6,7 @@ import { activeSourceFile, projectRunTarget, projectVideo, resolveProjectQuiet }
 const TARGET_LABEL: Record<RunTarget, string> = {
   vice: 'VICE',
   retrodebugger: 'RetroDebugger',
+  ultimate: 'Ultimate',
   custom: 'Custom',
 };
 
@@ -82,7 +83,7 @@ export async function showMenu(): Promise<void> {
       run: exec('rasterkick.build'),
     },
     { label: 'Run target', kind: vscode.QuickPickItemKind.Separator },
-    ...(['vice', 'retrodebugger', 'custom'] as RunTarget[]).map((t) => ({
+    ...(['vice', 'retrodebugger', 'ultimate', 'custom'] as RunTarget[]).map((t) => ({
       label: `${t === target ? '$(check)' : '$(blank)'} ${TARGET_LABEL[t]}`,
       description: project?.config?.run?.target ? 'project overrides in rasterkick.json' : undefined,
       run: () => updateSetting('run.target', t),

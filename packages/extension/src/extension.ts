@@ -27,6 +27,7 @@ import { StatusBar, showMenu, toggleVideoStandard } from './statusBar';
 import { SetupPanel } from './setup/setupPanel';
 import { RasterKickTaskProvider } from './tasks';
 import { C64ViewProvider } from './views/c64View';
+import { UltimateService } from './ultimate';
 import { Toolchain } from './toolchain';
 
 /**
@@ -47,7 +48,8 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
 
   const toolchain = new Toolchain();
   const builds = new BuildService(toolchain, output);
-  const runs = new RunService(toolchain, builds, output);
+  const ultimate = new UltimateService(context.secrets, output);
+  const runs = new RunService(toolchain, builds, output, ultimate);
   const statusBar = new StatusBar();
 
   const command = (id: string, fn: (...args: never[]) => unknown): vscode.Disposable =>
@@ -83,6 +85,10 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     command('rasterkick.buildAndRun', () => runs.buildAndRun()),
     command('rasterkick.run', () => runs.runLast()),
     command('rasterkick.runInVice', () => runs.buildAndRun('vice')),
+    command('rasterkick.sendToUltimate', () => runs.buildAndRun('ultimate')),
+    command('rasterkick.chooseUltimate', () => ultimate.chooseHost()),
+    command('rasterkick.setUltimatePassword', () => ultimate.setPassword()),
+    command('rasterkick.testUltimate', () => ultimate.testConnection()),
     command('rasterkick.runInRetroDebugger', () => runs.buildAndRun('retrodebugger')),
     command('rasterkick.stopEmulator', () => {
       const n = runs.stopAll();
@@ -143,7 +149,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     settings().get<boolean>('ai.enabled', true) && settings().get<boolean>('ai.mcp.enabled', true);
   let bridge: BridgeServer | undefined;
   if (aiOn()) {
-    bridge = new BridgeServer(version, builds, toolchain, agentLog, debugTools);
+    bridge = new BridgeServer(version, builds, toolchain, agentLog, debugTools, ultimate);
     context.subscriptions.push(bridge);
     bridge.start().catch((e: unknown) => output.appendLine(`Agent bridge not started: ${String(e)}`));
   }

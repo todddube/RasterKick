@@ -123,6 +123,15 @@ Example: run in an emulator of your choice:
 "rasterkick.custom.args": ["--${video}", "${prg}"]
 ```
 
+## Ultimate
+
+| Setting                   | Default | Meaning                                                                                                                          |
+| ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `ultimate.host`           | (empty) | Your Ultimate's hostname (`c64u.local`) or IP address. Empty: Send to Ultimate looks for it. See [Running](running.md#ultimate). |
+| `ultimate.runAfterUpload` | `true`  | Run the program after sending it; off: only load it.                                                                             |
+
+The network password is not a setting: **RasterKick: Set Ultimate Password** keeps it in VS Code's secret storage.
+
 ## AI
 
 | Setting           | Default | What it does                                                                                                                                                                                                               |

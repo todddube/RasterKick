@@ -28,7 +28,7 @@ export interface ProjectFile {
   readonly libdirs?: readonly string[];
   readonly defines?: readonly string[];
   readonly kickassArgs?: readonly string[];
-  readonly run?: { readonly target?: 'vice' | 'retrodebugger' | 'custom' };
+  readonly run?: { readonly target?: 'vice' | 'retrodebugger' | 'ultimate' | 'custom' };
   readonly debug?: { readonly backend?: 'vice' | 'retrodebugger' };
   readonly postBuild?: readonly PostBuildStep[];
 }

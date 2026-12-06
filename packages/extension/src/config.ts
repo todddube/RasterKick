@@ -50,7 +50,7 @@ export function toolSettings(scope?: vscode.ConfigurationScope): Partial<Record<
   return out;
 }
 
-export type RunTarget = 'vice' | 'retrodebugger' | 'custom';
+export type RunTarget = 'vice' | 'retrodebugger' | 'ultimate' | 'custom';
 
 export function strings(key: string, scope?: vscode.ConfigurationScope): string[] {
   return settings(scope).get<string[]>(key) ?? [];

@@ -24,6 +24,7 @@ import {
 } from '../project';
 import type { Toolchain } from '../toolchain';
 import type { AgentLog } from './agentLog';
+import type { UltimateService } from '../ultimate';
 import type { DebugTools } from './debugTools';
 
 const TOOLS: readonly ToolKey[] = ['java', 'kickass_jar', 'x64sc', 'retrodebugger'];
@@ -49,6 +50,7 @@ export class BridgeServer implements vscode.Disposable {
     private readonly toolchain: Toolchain,
     private readonly log: AgentLog,
     private readonly debugTools: DebugTools,
+    private readonly ultimate: UltimateService,
   ) {
     this.folderListener = vscode.workspace.onDidChangeWorkspaceFolders(() => this.writeDiscovery());
   }
@@ -139,6 +141,8 @@ export class BridgeServer implements vscode.Disposable {
           return await this.build(params.file);
         case 'rk_diagnostics':
           return this.diagnostics(params.file);
+        case 'rk_deploy_ultimate':
+          return await this.deployUltimate(params.file);
         case 'rk_debug_state':
         case 'rk_peek':
         case 'rk_disassemble':
@@ -203,6 +207,27 @@ export class BridgeServer implements vscode.Disposable {
     const outcome = await this.builds.build(project);
     if (!outcome) throw new Error('The build could not start (a tool is missing: run RasterKick: Doctor).');
     return { ...buildReport(project.main, outcome.result), via: 'vscode' };
+  }
+
+  /** Real hardware: asked every time, whatever rasterkick.ai.allowWrites says (spec §6). */
+  private async deployUltimate(file: unknown) {
+    const project = this.project(file);
+    const rel = vscode.workspace.asRelativePath(project.main);
+    const pick = await vscode.window.showWarningMessage(
+      `An AI agent wants to build ${rel} and send it to your Ultimate (real hardware).`,
+      'Send',
+      'Deny',
+    );
+    if (pick !== 'Send') throw new Error('The user declined sending to the Ultimate.');
+    const outcome = await this.builds.build(project);
+    if (!outcome) throw new Error('The build could not start (a tool is missing: run RasterKick: Doctor).');
+    if (!outcome.result.ok) return { ...buildReport(project.main, outcome.result), sent: false };
+    const sent = await this.ultimate.send(outcome);
+    return {
+      sent,
+      prg: outcome.result.prg,
+      ...(sent ? {} : { note: 'Not sent: see the message in VS Code.' }),
+    };
   }
 
   private diagnostics(file: unknown) {
