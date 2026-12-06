@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Post-build steps and the memory map (M3)
+
+- **Post-build steps** in `rasterkick.json` (`postBuild`) run after every successful build: exomizer, c1541, petcat or any program, no shell, with `${prg}`, `${name}`, `${outDir}`… **RasterKick: Add Post-Build Step…** has presets (pack with exomizer, make a .d64).
+- **RasterKick: Show Memory Map**: the 64 KiB with the C64's areas and your blocks, overlaps, blocks in I/O/ROM, free RAM; click to go to the source; refreshes after each build.
+- New guide: [Building](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/building.md).
+
 ### Debugging in RetroDebugger (M3)
 
 - **F5 debugs in RetroDebugger** with `rasterkick.debug.backend: "retrodebugger"` (or `backend` in launch.json / `rasterkick.json`): breakpoints, stepping, native raster breakpoints, registers, memory, the C64 view, the agent debugger tools. Same launch configuration as VICE.

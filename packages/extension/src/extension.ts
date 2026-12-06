@@ -19,6 +19,7 @@ import { settings } from './config';
 import { openDocs } from './docs';
 import { chooseToolPath, runDoctor } from './doctor';
 import { importSettings } from './importSettings';
+import { addPostBuildStep } from './postBuildCommand';
 import { startLanguageClient } from './language/client';
 import { LiveCheck } from './language/liveCheck';
 import { projectOutDir, projectVideo, resolveProject } from './project';
@@ -27,6 +28,7 @@ import { StatusBar, showMenu, toggleVideoStandard } from './statusBar';
 import { SetupPanel } from './setup/setupPanel';
 import { RasterKickTaskProvider } from './tasks';
 import { C64ViewProvider } from './views/c64View';
+import { MemoryMapPanel } from './views/memoryMap';
 import { UltimateService } from './ultimate';
 import { Toolchain } from './toolchain';
 
@@ -102,6 +104,8 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     command('rasterkick.chooseToolPath', (key: ToolKey) => chooseToolPath(key, toolchain)),
     command('rasterkick.importSettings', importSettings),
     command('rasterkick.createProjectFile', createProjectFile),
+    command('rasterkick.addPostBuildStep', addPostBuildStep),
+    command('rasterkick.showMemoryMap', () => MemoryMapPanel.show(context, builds)),
     command('rasterkick.openDocs', (file?: string) => openDocs(context.extension, file)),
     command('rasterkick.about', () => {
       void vscode.window.showInformationMessage(

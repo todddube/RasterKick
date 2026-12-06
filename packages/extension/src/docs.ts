@@ -11,6 +11,11 @@ export const DOCS: readonly { file: string; label: string; detail: string }[] = 
     detail: 'Every setting, per-OS paths, rasterkick.json, where tools are found',
   },
   {
+    file: 'building.md',
+    label: 'Building',
+    detail: 'Build, post-build steps (exomizer, .d64), the memory map, rasterkick.json',
+  },
+  {
     file: 'editing.md',
     label: 'Editing',
     detail: 'Problems while typing, go to definition, rename, hover, completion',

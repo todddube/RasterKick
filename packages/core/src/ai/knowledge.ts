@@ -106,6 +106,9 @@ export interface MemoryMapReport {
     end: string;
     bytes: number;
     drive: boolean;
+    /** Where the block's first statement is (not for code inside KickAss.jar). */
+    file?: string;
+    line?: number;
   }[];
   readonly overlaps: { a: string; b: string; from: string; to: string }[];
   readonly areas: { block: string; area: string; note: string }[];
@@ -115,13 +118,29 @@ export interface MemoryMapReport {
 
 /** The memory map of a build, from its `.dbg`: blocks, overlaps, special areas, free RAM. */
 export function memoryMapReport(info: DebugInfo): MemoryMapReport {
-  const raw: { segment: string; name: string; start: number; end: number; drive: boolean }[] = [];
+  const raw: {
+    segment: string;
+    name: string;
+    start: number;
+    end: number;
+    drive: boolean;
+    file?: string;
+    line?: number;
+  }[] = [];
   for (const seg of info.segments) {
     for (const block of seg.blocks) {
       if (!block.ranges.length) continue;
       const start = Math.min(...block.ranges.map((r) => r.start));
       const end = Math.max(...block.ranges.map((r) => r.end));
-      raw.push({ segment: seg.name, name: block.name, start, end, drive: !!seg.dest });
+      const first = [...block.ranges].sort((a, b) => a.start - b.start).find((r) => !r.source.inJar);
+      raw.push({
+        segment: seg.name,
+        name: block.name,
+        start,
+        end,
+        drive: !!seg.dest,
+        ...(first ? { file: first.source.path, line: first.line1 } : {}),
+      });
     }
   }
   raw.sort((a, b) => a.start - b.start);
@@ -164,6 +183,7 @@ export function memoryMapReport(info: DebugInfo): MemoryMapReport {
       end: hex4(b.end),
       bytes: b.end - b.start + 1,
       drive: b.drive,
+      ...(b.file ? { file: b.file, line: b.line } : {}),
     })),
     overlaps,
     areas,

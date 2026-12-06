@@ -1,0 +1,6 @@
+{
+  "main": "main.asm",
+  "postBuild": [
+    { "name": "mark", "run": "node", "args": ["-e", "require('fs').writeFileSync(process.argv[1] + '.post', 'ok')", "${prg}"] }
+  ]
+}

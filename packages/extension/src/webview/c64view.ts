@@ -196,3 +196,5 @@ window.addEventListener('message', (ev: MessageEvent) => {
 
 app.innerHTML = '<p class="hint">Start debugging (F5) to see the C64 screen and the VIC-II state here.</p>';
 vscode.postMessage({ type: 'ready' });
+
+export {};

@@ -28,3 +28,4 @@ export * from './c64/png';
 export * from './ultimate/client';
 export * from './debug/backend';
 export * from './retrodebugger/session';
+export * from './kickass/postBuild';

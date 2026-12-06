@@ -190,6 +190,18 @@
         "command": "rasterkick.testUltimate",
         "title": "Test Ultimate Connection",
         "category": "RasterKick"
+      },
+      {
+        "command": "rasterkick.addPostBuildStep",
+        "title": "Add Post-Build Step (exomizer, .d64, …)…",
+        "category": "RasterKick",
+        "icon": "$(add)"
+      },
+      {
+        "command": "rasterkick.showMemoryMap",
+        "title": "Show Memory Map",
+        "category": "RasterKick",
+        "icon": "$(layout)"
       }
     ],
     "configuration": {

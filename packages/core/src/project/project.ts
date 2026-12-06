@@ -16,6 +16,9 @@ import type { VideoStandard } from '../c64/timing';
 export const PROJECT_FILE = 'rasterkick.json';
 
 export interface PostBuildStep {
+  /** Shown in the output; optional. */
+  readonly name?: string;
+  /** A tool (exomizer, c1541, petcat…), a program on PATH, or a path relative to the project. */
   readonly run: string;
   readonly args?: readonly string[];
 }

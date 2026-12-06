@@ -2,14 +2,24 @@ import * as vscode from 'vscode';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { runBuild, type BuildResult, type Project } from '@rasterkick/core';
+import {
+  ALL_TOOLS,
+  runBuild,
+  runPostBuild,
+  type BuildResult,
+  type PostBuildResult,
+  type Project,
+  type ToolKey,
+} from '@rasterkick/core';
 import { settings, strings } from './config';
-import { projectDefines, projectKickassArgs, projectLibdirs, projectOutDir } from './project';
+import { projectDefines, projectKickassArgs, projectLibdirs, projectOutDir, projectVideo } from './project';
 import { MissingToolError, reportMissingTool, type Toolchain } from './toolchain';
 
 export interface BuildOutcome {
   readonly project: Project;
   readonly result: BuildResult;
+  /** Post-build steps (rasterkick.json postBuild), when there were any. */
+  readonly postBuild?: readonly PostBuildResult[];
 }
 
 /**
@@ -96,7 +106,9 @@ export class BuildService implements vscode.Disposable {
       );
       this.publishDiagnostics(project, result);
       this.logResult(result, write);
-      const outcome = { project, result };
+      const postBuild =
+        result.ok && result.prg ? await this.postBuild(project, result, write, controller.signal) : undefined;
+      const outcome: BuildOutcome = { project, result, ...(postBuild ? { postBuild } : {}) };
       this.lastBuild.set(project.dir, outcome);
       this.onDidBuildEmitter.fire(outcome);
       return outcome;
@@ -160,6 +172,50 @@ export class BuildService implements vscode.Disposable {
       if (this.checks.get(project.dir) === controller) this.checks.delete(project.dir);
       void rm(tmp, { recursive: true, force: true });
     }
+  }
+
+  /** B5: rasterkick.json `postBuild` steps, in order, after a successful build. */
+  private async postBuild(
+    project: Project,
+    result: BuildResult,
+    write: (text: string) => void,
+    signal: AbortSignal,
+  ): Promise<PostBuildResult[] | undefined> {
+    const steps = project.config?.postBuild ?? [];
+    if (!steps.length || !result.prg) return undefined;
+    const tool = (name: string): string | undefined => {
+      const key = name.toLowerCase() as ToolKey;
+      if ((ALL_TOOLS as readonly string[]).includes(key)) return this.toolchain.find(key)?.path;
+      return undefined;
+    };
+    const results = await runPostBuild(
+      steps,
+      {
+        prg: result.prg,
+        dbg: result.dbg,
+        vs: result.vs,
+        projectDir: project.dir,
+        video: projectVideo(project),
+      },
+      tool,
+      (t) => write(`  ${t}`),
+      signal,
+    );
+    const failed = results.find((r) => r.code !== 0);
+    if (failed) {
+      write(
+        `✘ Post-build step "${failed.step.name ?? failed.step.run}" failed (${failed.code === null ? 'could not start' : `exit ${failed.code}`})\n`,
+      );
+      void vscode.window
+        .showErrorMessage(
+          `RasterKick: post-build step "${failed.step.name ?? failed.step.run}" failed.`,
+          'Show Output',
+        )
+        .then((pick) => pick && this.output.show(true));
+    } else {
+      write(`✔ ${results.length} post-build step${results.length === 1 ? '' : 's'} done\n`);
+    }
+    return results;
   }
 
   private publishDiagnostics(project: Project, result: BuildResult): void {

@@ -22,7 +22,7 @@ const extension = {
 };
 
 const webview = {
-  entryPoints: ['src/webview/setup.ts', 'src/webview/c64view.ts'],
+  entryPoints: ['src/webview/setup.ts', 'src/webview/c64view.ts', 'src/webview/memorymap.ts'],
   bundle: true,
   outdir: 'dist/webview',
   format: 'esm',
@@ -69,6 +69,7 @@ function copyAssets() {
   mkdirSync('dist/webview', { recursive: true });
   cpSync('src/webview/setup.css', 'dist/webview/setup.css');
   cpSync('src/webview/c64view.css', 'dist/webview/c64view.css');
+  cpSync('src/webview/memorymap.css', 'dist/webview/memorymap.css');
   const codicons = dirname(require.resolve('@vscode/codicons/dist/codicon.css'));
   for (const f of ['codicon.css', 'codicon.ttf']) cpSync(join(codicons, f), join('dist/webview', f));
 }

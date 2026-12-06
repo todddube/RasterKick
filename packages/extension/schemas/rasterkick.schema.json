@@ -59,19 +59,25 @@
     },
     "postBuild": {
       "type": "array",
-      "description": "Commands run after a successful build (arrives in M3).",
+      "description": "Commands run in order after a successful build (exomizer, c1541, anything). No shell. Arguments may use ${prg}, ${dbg}, ${vs}, ${name}, ${outDir}, ${projectDir}, ${video}.",
       "items": {
         "type": "object",
         "required": ["run"],
         "properties": {
           "run": {
-            "type": "string"
+            "type": "string",
+            "description": "exomizer, c1541, petcat (found like RasterKick finds them), a program on PATH, or a path relative to the project."
           },
           "args": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Arguments, one per item. ${prg} is the built program."
+          },
+          "name": {
+            "type": "string",
+            "description": "A label for the output."
           }
         }
       }

@@ -47,6 +47,8 @@ suite('RasterKick smoke', () => {
       'rasterkick.openSetup',
       'rasterkick.openDocs',
       'rasterkick.sendToUltimate',
+      'rasterkick.addPostBuildStep',
+      'rasterkick.showMemoryMap',
       'rasterkick.addRasterBreakpoint',
     ]) {
       assert.ok(commands.includes(id), `missing command ${id}`);
@@ -155,6 +157,22 @@ suite('RasterKick smoke', () => {
       } finally {
         await client.close();
       }
+    },
+  );
+});
+
+suite('RasterKick post-build', function () {
+  this.timeout(60000);
+  (hasKickAss ? test : test.skip)(
+    'runs rasterkick.json postBuild steps after a successful build',
+    async () => {
+      const marker = path.join(FIXTURES, 'postbuild', 'bin', 'main.prg.post');
+      fs.rmSync(marker, { force: true });
+      await open('postbuild/main.asm');
+      await vscode.commands.executeCommand('rasterkick.build');
+      const end = Date.now() + 20000;
+      while (!fs.existsSync(marker) && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
+      assert.strictEqual(fs.existsSync(marker) && fs.readFileSync(marker, 'utf8'), 'ok');
     },
   );
 });
