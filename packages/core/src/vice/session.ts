@@ -11,6 +11,7 @@
  */
 import { EventEmitter } from 'node:events';
 import { OPCODES } from '../c64/opcodes';
+import type { BackendCapabilities, DebugBackend } from '../debug/backend';
 import { ViceMonitor, type ConnectOptions } from './monitor';
 import {
   advanceBody,
@@ -72,7 +73,13 @@ export interface ViceSessionEvents {
   closed: [];
 }
 
-export class ViceSession extends EventEmitter<ViceSessionEvents> {
+export class ViceSession extends EventEmitter<ViceSessionEvents> implements DebugBackend {
+  readonly kind = 'vice' as const;
+  readonly capabilities: BackendCapabilities = {
+    conditions: true,
+    rasterBreakpoints: 'checkpoint',
+    registerWrite: 'all',
+  };
   private running = true;
   private lastCheckpoint: CheckpointInfo | undefined;
   private lastRegisters: Map<number, number> | undefined;

@@ -26,3 +26,5 @@ export * from './ai/knowledge';
 export * from './c64/vic';
 export * from './c64/png';
 export * from './ultimate/client';
+export * from './debug/backend';
+export * from './retrodebugger/session';
