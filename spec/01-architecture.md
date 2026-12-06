@@ -120,6 +120,8 @@ interface DebugBackend {
 
 ### Language server
 
+> **Shipped in M2.** Parser and index in `core/src/lang` (`lexer.ts`, `parser.ts`, `program.ts`); LSP in `packages/language-server` (`features.ts` pure, `server.ts` wiring), bundled as `dist/server.js` and started over IPC. **Change from the plan below:** on-type diagnostics run in the extension (`BuildService.check`), not the server, so build and on-type problems share one collection. Diagnostic latency (S5): ~250 ms per full run, no helper JVM needed.
+
 - **Parser:** a hand-written lexer plus a recursive-descent parser for directives and scopes. It is error-tolerant and works per file, with an import graph that resolves `-libdir`s.
 - **Symbol index:** symbols are keyed by scope path (`.namespace` / `{}` labels / macro scopes).
 - **Rename:** uses the index, refuses on ambiguity, and also rewrites `label.sub` qualified references.

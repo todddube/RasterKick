@@ -32,15 +32,17 @@ Settings come from four places. Where they overlap, the higher row wins:
 
 ### Emulator selection
 
-| Key                              | Type                                            | Default  | Notes                                                          |
-| -------------------------------- | ----------------------------------------------- | -------- | -------------------------------------------------------------- |
-| `run.target`                     | `"vice"\|"retrodebugger"\|"ultimate"\|"custom"` | `"vice"` | what **Run** (Ctrl+F5) uses                                    |
-| `debug.backend`                  | `"vice"\|"retrodebugger"`                       | `"vice"` | what **Debug** (F5) uses when launch.json doesn't say          |
-| `debug.trace`                    | bool                                            | `false`  | log every VICE binary monitor message to the Debug Console     |
-| `video.standard`                 | `"ntsc"\|"pal"`                                 | `"ntsc"` | owner's hardware is NTSC; drives timing views + emulator flags |
-| `emulator.reuse`                 | bool                                            | `true`   | reload into a running emulator instead of spawning a new one   |
-| `emulator.keepRunningAfterDebug` | bool                                            | `false`  |                                                                |
-| `custom.command` / `custom.args` | path / string[]                                 | n/a      | args support `${prg}`, `${dbg}`, `${vs}`, `${projectDir}`      |
+| Key                              | Type                                            | Default  | Notes                                                                               |
+| -------------------------------- | ----------------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| `run.target`                     | `"vice"\|"retrodebugger"\|"ultimate"\|"custom"` | `"vice"` | what **Run** (Ctrl+F5) uses                                                         |
+| `debug.backend`                  | `"vice"\|"retrodebugger"`                       | `"vice"` | what **Debug** (F5) uses when launch.json doesn't say                               |
+| `debug.trace`                    | bool                                            | `false`  | log every VICE binary monitor message to the Debug Console                          |
+| `check.onType`                   | bool                                            | `true`   | on-type Kick Assembler check (C2), unsaved buffers via `-replacefile`, temp out dir |
+| `check.delay`                    | number (ms)                                     | `500`    | debounce for the on-type check                                                      |
+| `video.standard`                 | `"ntsc"\|"pal"`                                 | `"ntsc"` | owner's hardware is NTSC; drives timing views + emulator flags                      |
+| `emulator.reuse`                 | bool                                            | `true`   | reload into a running emulator instead of spawning a new one                        |
+| `emulator.keepRunningAfterDebug` | bool                                            | `false`  |                                                                                     |
+| `custom.command` / `custom.args` | path / string[]                                 | n/a      | args support `${prg}`, `${dbg}`, `${vs}`, `${projectDir}`                           |
 
 ### VICE
 

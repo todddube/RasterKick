@@ -2,6 +2,15 @@
 
 ## 0.0.1 (unreleased)
 
+### Language server (M2)
+
+- **Problems while you type**: Kick Assembler checks the project with your unsaved changes (into a temporary folder; `bin/` untouched). `rasterkick.check.onType`, `rasterkick.check.delay`.
+- **Go to definition, find references, rename** across `#import`s, aware of `{}` scopes, `.namespace`, `@root` names, macro/function parameters, `.for` variables and multi-labels (`!+`, `!-`). Rename refuses names already in use.
+- **Outline**, breadcrumbs and workspace symbols; scoped labels nest.
+- **Hover**: mnemonics with every addressing mode, opcode, size, cycles and flags; labels with doc comments and their address from the last build; constants and numbers with decimal/hex/binary and the VIC-II/SID/CIA register or memory area; directives and built-ins from your KickAss.jar.
+- **Completion** of mnemonics, symbols in scope, members (`player.`), directives, preprocessor, built-ins; macro parameters as placeholders and signature help.
+- New guide: [Editing](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/editing.md).
+
 ### Debugging in VICE (M2)
 
 - **F5** builds the project and debugs it in VICE over the binary monitor. No launch.json needed.

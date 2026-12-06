@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { basicSysAddress, callStackFromStack, decode, disassemble, formatFlags, OPCODES } from '../src';
+import {
+  basicSysAddress,
+  callStackFromStack,
+  decode,
+  MNEMONIC_INFO,
+  opcodesOf,
+  timing,
+  disassemble,
+  formatFlags,
+  OPCODES,
+} from '../src';
 
 const mem = (bytes: Record<number, number[]>): ((a: number) => number) => {
   const m = new Map<number, number>();
@@ -69,5 +79,26 @@ describe('basicSysAddress', () => {
     ]);
     expect(basicSysAddress(prg)).toBe(2064);
     expect(basicSysAddress(Uint8Array.from([0x00, 0xc0, 0xa9, 0x00]))).toBeUndefined();
+  });
+});
+
+describe('timing', () => {
+  it('knows base cycles and page-crossing penalties', () => {
+    expect(timing(0xa9)).toEqual({ cycles: 2, pageCross: false }); // lda #
+    expect(timing(0xbd)).toEqual({ cycles: 4, pageCross: true }); // lda abs,x
+    expect(timing(0x9d)).toEqual({ cycles: 5, pageCross: false }); // sta abs,x: always 5
+    expect(timing(0x20)).toEqual({ cycles: 6, pageCross: false }); // jsr
+    expect(timing(0xd0)).toEqual({ cycles: 2, pageCross: true }); // bne
+    expect(opcodesOf('lda').map((o) => o.op.mode)).toEqual([
+      'izx',
+      'zp',
+      'imm',
+      'abs',
+      'izy',
+      'zpx',
+      'aby',
+      'abx',
+    ]);
+    expect(Object.keys(MNEMONIC_INFO)).toEqual(expect.arrayContaining(['LDA', 'LAX', 'JAM']));
   });
 });

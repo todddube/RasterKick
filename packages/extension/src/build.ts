@@ -1,4 +1,7 @@
 import * as vscode from 'vscode';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { runBuild, type BuildResult, type Project } from '@rasterkick/core';
 import { settings, strings } from './config';
 import { projectDefines, projectKickassArgs, projectLibdirs, projectOutDir } from './project';
@@ -17,6 +20,7 @@ export class BuildService implements vscode.Disposable {
   private readonly diagnostics = vscode.languages.createDiagnosticCollection('kickass');
   private readonly running = new Map<string, AbortController>();
   private readonly lastBuild = new Map<string, BuildOutcome>();
+  private readonly checks = new Map<string, AbortController>();
   /** Files each project last published problems for. */
   private readonly published = new Map<string, vscode.Uri[]>();
   private readonly onDidBuildEmitter = new vscode.EventEmitter<BuildOutcome>();
@@ -60,6 +64,7 @@ export class BuildService implements vscode.Disposable {
     );
 
     this.running.get(project.dir)?.abort();
+    this.checks.get(project.dir)?.abort();
     const controller = new AbortController();
     this.running.set(project.dir, controller);
 
@@ -103,6 +108,57 @@ export class BuildService implements vscode.Disposable {
       throw e;
     } finally {
       if (this.running.get(project.dir) === controller) this.running.delete(project.dir);
+    }
+  }
+
+  /**
+   * On-type check (C2): assembles the project as the editor has it, unsaved buffers included
+   * (`-replacefile`), into a temporary directory, and publishes the problems exactly like a
+   * build. Never touches bin/ and never saves. Silently skipped when a tool is missing or a
+   * real build is running.
+   */
+  async check(
+    project: Project,
+    unsaved: readonly { path: string; text: string }[],
+  ): Promise<BuildResult | undefined> {
+    const java = this.toolchain.find('java')?.path;
+    const jar = this.toolchain.find('kickass_jar')?.path;
+    if (!java || !jar || this.running.has(project.dir)) return undefined;
+    this.checks.get(project.dir)?.abort();
+    const controller = new AbortController();
+    this.checks.set(project.dir, controller);
+    const tmp = await mkdtemp(join(tmpdir(), 'rasterkick-check-'));
+    try {
+      const replace: string[] = [];
+      for (const [i, f] of unsaved.entries()) {
+        const copy = join(tmp, `${i}-${basename(f.path)}`);
+        await writeFile(copy, f.text, 'utf8');
+        replace.push('-replacefile', f.path, copy);
+      }
+      const result = await runBuild(
+        {
+          java,
+          kickassJar: jar,
+          classpath: strings('kickass.classpath'),
+          projectDir: project.dir,
+          main: project.main,
+          outDir: join(tmp, 'out'),
+          debugArtifacts: false,
+          libdirs: projectLibdirs(project),
+          defines: projectDefines(project),
+          extraArgs: [...projectKickassArgs(project), ...replace],
+        },
+        { signal: controller.signal },
+      );
+      // A build that started meanwhile has the newer word.
+      if (!controller.signal.aborted && !this.running.has(project.dir))
+        this.publishDiagnostics(project, result);
+      return result;
+    } catch {
+      return undefined; // cancelled by a newer check
+    } finally {
+      if (this.checks.get(project.dir) === controller) this.checks.delete(project.dir);
+      void rm(tmp, { recursive: true, force: true });
     }
   }
 
@@ -161,6 +217,7 @@ export class BuildService implements vscode.Disposable {
 
   dispose(): void {
     for (const c of this.running.values()) c.abort();
+    for (const c of this.checks.values()) c.abort();
     this.diagnostics.dispose();
     this.onDidBuildEmitter.dispose();
   }

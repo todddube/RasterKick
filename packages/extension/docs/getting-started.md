@@ -34,15 +34,19 @@ Open a `.asm` file and press **⇧⌘B** (macOS) or **Ctrl+Shift+B**. RasterKick
 
 Errors and warnings appear in the **Problems** panel at the exact spot, including errors inside `#import`ed files. The build output, with the memory map, goes to the **RasterKick** output channel. Output files go to `bin/`, which RasterKick never empties.
 
-## 5. Run
+## 5. Edit
+
+Problems appear as you type. F12 goes to a definition (also across `#import`s), F2 renames everywhere, and hovering a mnemonic, label or `$d020` explains it. See [Editing](editing.md).
+
+## 6. Run
 
 Press **Ctrl+F5** to build and run. The status bar shows where Run goes and the video standard, for example `▶ VICE · NTSC`; click it to switch. See [Running](running.md).
 
-## 6. Debug
+## 7. Debug
 
 Click in the gutter next to a line of code to set a breakpoint and press **F5**. RasterKick builds, starts VICE and stops there; step with F10 / F11 / ⇧F11 and look at registers, labels and memory in the Variables view. See [Debugging](debugging.md).
 
-## 7. Connect an AI agent (optional)
+## 8. Connect an AI agent (optional)
 
 RasterKick gives agents tools to build your project and read its problems. GitHub Copilot gets them automatically; for Claude Code run **RasterKick: Connect an AI Agent (MCP)…**. See [AI agents](ai-agents.md).
 

@@ -157,6 +157,109 @@ suite('RasterKick smoke', () => {
   );
 });
 
+suite('RasterKick language server', function () {
+  this.timeout(60000);
+  const pos = (line, character) => new vscode.Position(line, character);
+  /** The language server starts asynchronously: retry a provider command until it answers. */
+  const until = async (fn, ok, ms = 20000) => {
+    const end = Date.now() + ms;
+    let last;
+    while (Date.now() < end) {
+      last = await fn();
+      if (ok(last)) return last;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return last;
+  };
+
+  test('goes to a definition in an imported file', async () => {
+    const doc = await open('lsp/main.asm');
+    const locs = await until(
+      () => vscode.commands.executeCommand('vscode.executeDefinitionProvider', doc.uri, pos(4, 9)),
+      (l) => l && l.length > 0,
+    );
+    assert.ok(locs?.length, 'no definition');
+    const loc = locs[0];
+    assert.ok((loc.uri ?? loc.targetUri).fsPath.endsWith('util.asm'));
+    assert.strictEqual((loc.range ?? loc.targetRange).start.line, 2);
+  });
+
+  test('hovers a label with its doc comment and a register constant', async () => {
+    const doc = await open('lsp/main.asm');
+    const text = async (p) => {
+      const hovers = await until(
+        () => vscode.commands.executeCommand('vscode.executeHoverProvider', doc.uri, p),
+        (h) => h && h.length > 0,
+      );
+      return (hovers ?? [])
+        .flatMap((h) => h.contents.map((c) => (typeof c === 'string' ? c : c.value)))
+        .join('\n');
+    };
+    assert.match(await text(pos(4, 9)), /Clears the screen/);
+    assert.match(await text(pos(6, 9)), /Border color/);
+    assert.match(await text(pos(5, 5)), /Load A/);
+  });
+
+  test('completes labels, constants and mnemonics', async () => {
+    const doc = await open('lsp/main.asm');
+    const list = await until(
+      () => vscode.commands.executeCommand('vscode.executeCompletionItemProvider', doc.uri, pos(6, 8)),
+      (l) => l && l.items.length > 0,
+    );
+    const labels = list.items.map((i) => (typeof i.label === 'string' ? i.label : i.label.label));
+    for (const want of ['BORDER', 'clear', 'start']) assert.ok(labels.includes(want), `missing ${want}`);
+  });
+
+  test('renames a label across files', async () => {
+    const doc = await open('lsp/main.asm');
+    const edit = await until(
+      () =>
+        vscode.commands.executeCommand('vscode.executeDocumentRenameProvider', doc.uri, pos(4, 9), 'wipe'),
+      (e) => e && e.size > 0,
+    );
+    const files = edit
+      .entries()
+      .map(([uri]) => path.basename(uri.fsPath))
+      .sort();
+    assert.deepStrictEqual(files, ['main.asm', 'util.asm']);
+  });
+
+  test('lists the outline', async () => {
+    const doc = await open('lsp/main.asm');
+    const symbols = await until(
+      () => vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', doc.uri),
+      (s) => s && s.length > 0,
+    );
+    assert.deepStrictEqual(
+      symbols.map((s) => s.name),
+      ['BORDER', 'start', 'loop'],
+    );
+  });
+
+  (hasKickAss ? test : test.skip)('shows Kick Assembler problems while typing, before saving', async () => {
+    const doc = await open('lsp/main.asm');
+    const editor = vscode.window.activeTextEditor;
+    await editor.edit((e) => e.insert(pos(5, 0), '    lda nosuchlabel\n'));
+    try {
+      const diags = await until(
+        () => vscode.languages.getDiagnostics(doc.uri),
+        (d) => d.some((x) => /nosuchlabel/.test(x.message)),
+      );
+      const d = diags.find((x) => /nosuchlabel/.test(x.message));
+      assert.ok(d, 'no on-type problem');
+      assert.strictEqual(d.range.start.line, 5);
+      assert.ok(doc.isDirty, 'the check must not save');
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.files.revert');
+    }
+    const cleared = await until(
+      () => vscode.languages.getDiagnostics(doc.uri),
+      (d) => !d.some((x) => /nosuchlabel/.test(x.message)),
+    );
+    assert.ok(!cleared.some((x) => /nosuchlabel/.test(x.message)), 'problem not cleared after revert');
+  });
+});
+
 // Opt-in: actually launches emulators (opens windows). RK_RUN_EMULATORS=1 npm run test:extension
 suite('RasterKick run (opt-in, launches emulators)', function () {
   const { execFileSync } = require('node:child_process');

@@ -1,0 +1,13 @@
+{
+  "name": "@rasterkick/language-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "RasterKick language server for Kick Assembler (LSP). Bundled into the extension as dist/server.js.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/server.ts",
+  "dependencies": {
+    "vscode-languageserver": "^11.0.2",
+    "vscode-languageserver-textdocument": "^1.0.16"
+  }
+}

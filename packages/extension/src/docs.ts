@@ -11,6 +11,11 @@ export const DOCS: readonly { file: string; label: string; detail: string }[] = 
     detail: 'Every setting, per-OS paths, rasterkick.json, where tools are found',
   },
   {
+    file: 'editing.md',
+    label: 'Editing',
+    detail: 'Problems while typing, go to definition, rename, hover, completion',
+  },
+  {
     file: 'running.md',
     label: 'Running',
     detail: 'VICE, RetroDebugger, custom command, status bar, NTSC/PAL',

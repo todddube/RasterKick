@@ -51,6 +51,19 @@ const mcp = {
   },
 };
 
+// The language server, started by the extension over IPC.
+const server = {
+  entryPoints: ['../language-server/src/server.ts'],
+  bundle: true,
+  outfile: 'dist/server.js',
+  format: 'cjs',
+  platform: 'node',
+  target: 'node20',
+  sourcemap: true,
+  minify: !watch,
+  logLevel: 'info',
+};
+
 // Static webview assets: our stylesheet and the codicon font used by <vscode-icon>.
 function copyAssets() {
   mkdirSync('dist/webview', { recursive: true });
@@ -61,7 +74,12 @@ function copyAssets() {
 
 copyAssets();
 if (watch) {
-  for (const options of [extension, webview, mcp]) await (await esbuild.context(options)).watch();
+  for (const options of [extension, webview, mcp, server]) await (await esbuild.context(options)).watch();
 } else {
-  await Promise.all([esbuild.build(extension), esbuild.build(webview), esbuild.build(mcp)]);
+  await Promise.all([
+    esbuild.build(extension),
+    esbuild.build(webview),
+    esbuild.build(mcp),
+    esbuild.build(server),
+  ]);
 }

@@ -17,6 +17,8 @@ import { settings } from './config';
 import { openDocs } from './docs';
 import { chooseToolPath, runDoctor } from './doctor';
 import { importSettings } from './importSettings';
+import { startLanguageClient } from './language/client';
+import { LiveCheck } from './language/liveCheck';
 import { projectOutDir, projectVideo, resolveProject } from './project';
 import { RunService } from './run';
 import { StatusBar, showMenu, toggleVideoStandard } from './statusBar';
@@ -67,6 +69,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
       new RasterKickDebugConfigurationProvider(builds, toolchain),
     ),
     vscode.debug.registerDebugAdapterDescriptorFactory(DEBUG_TYPE, new RasterKickDebugAdapterFactory()),
+    new LiveCheck(builds),
 
     command('rasterkick.build', async () => {
       const project = resolveProject();
@@ -146,6 +149,10 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
       output.appendLine(`Could not refresh the MCP script copy: ${String(e)}`);
     }
   }
+  // Language server (go to definition, references, rename, completion, hover, outline).
+  void startLanguageClient(context, toolchain).catch((e: unknown) =>
+    output.appendLine(`RasterKick language server failed to start: ${String(e)}`),
+  );
   return { version, builds };
 }
 

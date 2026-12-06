@@ -630,6 +630,20 @@
           "default": false,
           "order": 23,
           "markdownDescription": "Log every VICE binary monitor message in the Debug Console (for bug reports)."
+        },
+        "rasterkick.check.onType": {
+          "type": "boolean",
+          "default": true,
+          "order": 15,
+          "markdownDescription": "Check the project with Kick Assembler as you type (unsaved changes included) and show problems without building. Runs into a temporary folder: `bin/` is not touched. See [Editing](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/editing.md)."
+        },
+        "rasterkick.check.delay": {
+          "type": "number",
+          "default": 500,
+          "minimum": 100,
+          "maximum": 5000,
+          "order": 16,
+          "markdownDescription": "Milliseconds to wait after the last keystroke before checking."
         }
       }
     },
@@ -911,6 +925,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@vscode/debugadapter": "^1.68.0",
     "@vscode/debugprotocol": "^1.68.0",
+    "vscode-languageclient": "^12.0.0",
     "zod": "^4.6.7"
   }
 }

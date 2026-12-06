@@ -2,9 +2,9 @@
 
 **Kick Assembler + VICE + RetroDebugger + your AI agent, in VS Code.** A C64 development extension with a real language server, one debugger that works against VICE _or_ RetroDebugger, NTSC-first timing tools, deploy to the Ultimate, and an agent-agnostic AI layer (Claude Code, OpenCode, Codex, Copilot, …) that can build, run, debug and _see_ the C64 screen. All configured from a visual Setup panel.
 
-> Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2:** the VICE debugger (F5) is done; the language server is next. By RetroDubTRVA.
+> Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2:** the VICE debugger (F5) and the language server are done; the M2 AI tools are next. By RetroDubTRVA.
 >
-> **Using it?** Start with the [user guide](packages/extension/docs/getting-started.md): [settings](packages/extension/docs/settings.md), [running](packages/extension/docs/running.md), [debugging](packages/extension/docs/debugging.md), [AI agents](packages/extension/docs/ai-agents.md), [troubleshooting](packages/extension/docs/troubleshooting.md).
+> **Using it?** Start with the [user guide](packages/extension/docs/getting-started.md): [settings](packages/extension/docs/settings.md), [editing](packages/extension/docs/editing.md), [running](packages/extension/docs/running.md), [debugging](packages/extension/docs/debugging.md), [AI agents](packages/extension/docs/ai-agents.md), [troubleshooting](packages/extension/docs/troubleshooting.md).
 
 ## Why
 
@@ -39,17 +39,19 @@ Nobody integrates RetroDebugger beyond "launch it", and nobody does NTSC/PAL tim
 
 ## Development
 
-Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2:** VICE debugger done ([status](spec/03-roadmap.md)); next, the language server.
+Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2:** VICE debugger and language server done ([status](spec/03-roadmap.md)); next, the M2 AI tools.
 
 ```
 packages/
 ├─ core/        # @rasterkick/core: no vscode dependency (toolchain, KickAss build + .dbg/asminfo,
-│               #   launchers, VICE binary monitor client, 6502 disassembler, agent bridge protocol)
+│               #   launchers, VICE binary monitor client, 6502 disassembler, Kick Assembler
+│               #   parser + symbol index, C64 register/opcode data, agent bridge protocol)
+├─ language-server/  # LSP over core: definition, references, rename, hover, completion (dist/server.js)
 └─ extension/   # the VS Code extension: commands, Setup webview, debug adapter (src/debug),
                 #   MCP server (dist/mcp.mjs), user docs (docs/, shipped in the VSIX)
 ```
 
-Further packages (language-server, mcp-server, agent-plugin; the debug adapter moves to its own package when RetroDebugger joins it) are added in the milestones that need them ([roadmap](spec/03-roadmap.md)).
+Further packages (mcp-server, agent-plugin; the debug adapter moves to its own package when RetroDebugger joins it) are added in the milestones that need them ([roadmap](spec/03-roadmap.md)).
 
 ```sh
 npm install

@@ -56,6 +56,13 @@ For each tool RasterKick uses the first of:
 | `build.outDir`         | `bin`    | Output directory, relative to the project. Never emptied.                                                           |
 | `build.debugArtifacts` | `always` | Write the `.dbg` (debug info) and `.vs` (VICE labels) files. RetroDebugger's source view and VICE labels need them. |
 
+## Editing
+
+| Setting        | Default | Meaning                                                                                      |
+| -------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `check.onType` | `true`  | Check with Kick Assembler as you type (unsaved changes included). See [Editing](editing.md). |
+| `check.delay`  | `500`   | Milliseconds after the last keystroke before checking.                                       |
+
 ## Run and video
 
 | Setting          | Default | What it does                                                                                            |

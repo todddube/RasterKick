@@ -17,3 +17,8 @@ export * from './vice/monitor';
 export * from './vice/session';
 export * from './vice/port';
 export * from './c64/opcodes';
+export * from './lang/lexer';
+export * from './lang/parser';
+export * from './lang/program';
+export * from './lang/catalog';
+export * from './c64/registers';

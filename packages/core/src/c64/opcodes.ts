@@ -206,3 +206,138 @@ export function basicSysAddress(prg: Uint8Array): number | undefined {
   const n = Number(digits);
   return digits && n <= 0xffff ? n : undefined;
 }
+
+// Base cycle counts by opcode. `+` = one more if a page boundary is crossed (branches: one
+// more if taken, two if the target is on another page). 0 = JAM.
+const CYCLES = `
+7 6 0 8 3 3 5 5 3 2 2 2 4 4 6 6
+2+ 5+ 0 8 4 4 6 6 2 4+ 2 7 4+ 4+ 7 7
+6 6 0 8 3 3 5 5 4 2 2 2 4 4 6 6
+2+ 5+ 0 8 4 4 6 6 2 4+ 2 7 4+ 4+ 7 7
+6 6 0 8 3 3 5 5 3 2 2 2 3 4 6 6
+2+ 5+ 0 8 4 4 6 6 2 4+ 2 7 4+ 4+ 7 7
+6 6 0 8 3 3 5 5 4 2 2 2 5 4 6 6
+2+ 5+ 0 8 4 4 6 6 2 4+ 2 7 4+ 4+ 7 7
+2 6 2 6 3 3 3 3 2 2 2 2 4 4 4 4
+2+ 6 0 6 4 4 4 4 2 5 2 5 5 5 5 5
+2 6 2 6 3 3 3 3 2 2 2 2 4 4 4 4
+2+ 5+ 0 5+ 4 4 4 4 2 4+ 2 4+ 4+ 4+ 4+ 4+
+2 6 2 8 3 3 5 5 2 2 2 2 4 4 6 6
+2+ 5+ 0 8 4 4 6 6 2 4+ 2 7 4+ 4+ 7 7
+2 6 2 8 3 3 5 5 2 2 2 2 4 4 6 6
+2+ 5+ 0 8 4 4 6 6 2 4+ 2 7 4+ 4+ 7 7`
+  .trim()
+  .split(/\s+/);
+
+export interface Timing {
+  readonly cycles: number;
+  /** +1 on a page crossing (+1 taken / +2 crossing for branches). */
+  readonly pageCross: boolean;
+}
+
+export function timing(opcode: number): Timing {
+  const c = CYCLES[opcode & 0xff] ?? '0';
+  return { cycles: parseInt(c, 10), pageCross: c.endsWith('+') };
+}
+
+/** What each mnemonic does and which flags (NV-BDIZC) it changes. */
+export const MNEMONIC_INFO: Readonly<Record<string, { readonly text: string; readonly flags: string }>> = {
+  ADC: { text: 'Add with carry: A = A + M + C', flags: 'NVZC' },
+  AND: { text: 'Bitwise AND with A', flags: 'NZ' },
+  ASL: { text: 'Shift left one bit (bit 7 → C)', flags: 'NZC' },
+  BCC: { text: 'Branch if carry clear', flags: '' },
+  BCS: { text: 'Branch if carry set', flags: '' },
+  BEQ: { text: 'Branch if equal (Z set)', flags: '' },
+  BIT: { text: 'Test bits: Z = A AND M, N = M7, V = M6', flags: 'NVZ' },
+  BMI: { text: 'Branch if minus (N set)', flags: '' },
+  BNE: { text: 'Branch if not equal (Z clear)', flags: '' },
+  BPL: { text: 'Branch if plus (N clear)', flags: '' },
+  BRK: { text: 'Software interrupt (via $FFFE)', flags: 'B I' },
+  BVC: { text: 'Branch if overflow clear', flags: '' },
+  BVS: { text: 'Branch if overflow set', flags: '' },
+  CLC: { text: 'Clear carry', flags: 'C' },
+  CLD: { text: 'Clear decimal mode', flags: 'D' },
+  CLI: { text: 'Clear interrupt disable (enable IRQs)', flags: 'I' },
+  CLV: { text: 'Clear overflow', flags: 'V' },
+  CMP: { text: 'Compare with A (A - M)', flags: 'NZC' },
+  CPX: { text: 'Compare with X', flags: 'NZC' },
+  CPY: { text: 'Compare with Y', flags: 'NZC' },
+  DEC: { text: 'Decrement memory', flags: 'NZ' },
+  DEX: { text: 'Decrement X', flags: 'NZ' },
+  DEY: { text: 'Decrement Y', flags: 'NZ' },
+  EOR: { text: 'Bitwise exclusive OR with A', flags: 'NZ' },
+  INC: { text: 'Increment memory', flags: 'NZ' },
+  INX: { text: 'Increment X', flags: 'NZ' },
+  INY: { text: 'Increment Y', flags: 'NZ' },
+  JMP: { text: 'Jump', flags: '' },
+  JSR: { text: 'Jump to subroutine (pushes return address − 1)', flags: '' },
+  LDA: { text: 'Load A', flags: 'NZ' },
+  LDX: { text: 'Load X', flags: 'NZ' },
+  LDY: { text: 'Load Y', flags: 'NZ' },
+  LSR: { text: 'Shift right one bit (bit 0 → C)', flags: 'NZC' },
+  NOP: { text: 'No operation', flags: '' },
+  ORA: { text: 'Bitwise OR with A', flags: 'NZ' },
+  PHA: { text: 'Push A', flags: '' },
+  PHP: { text: 'Push processor status', flags: '' },
+  PLA: { text: 'Pull A', flags: 'NZ' },
+  PLP: { text: 'Pull processor status', flags: 'NV-BDIZC' },
+  ROL: { text: 'Rotate left through carry', flags: 'NZC' },
+  ROR: { text: 'Rotate right through carry', flags: 'NZC' },
+  RTI: { text: 'Return from interrupt', flags: 'NV-BDIZC' },
+  RTS: { text: 'Return from subroutine', flags: '' },
+  SBC: { text: 'Subtract with carry: A = A − M − (1 − C)', flags: 'NVZC' },
+  SEC: { text: 'Set carry', flags: 'C' },
+  SED: { text: 'Set decimal mode', flags: 'D' },
+  SEI: { text: 'Set interrupt disable (mask IRQs)', flags: 'I' },
+  STA: { text: 'Store A', flags: '' },
+  STX: { text: 'Store X', flags: '' },
+  STY: { text: 'Store Y', flags: '' },
+  TAX: { text: 'Transfer A to X', flags: 'NZ' },
+  TAY: { text: 'Transfer A to Y', flags: 'NZ' },
+  TSX: { text: 'Transfer SP to X', flags: 'NZ' },
+  TXA: { text: 'Transfer X to A', flags: 'NZ' },
+  TXS: { text: 'Transfer X to SP', flags: '' },
+  TYA: { text: 'Transfer Y to A', flags: 'NZ' },
+  // Stable undocumented opcodes
+  SLO: { text: 'Illegal: ASL memory, then ORA with A', flags: 'NZC' },
+  RLA: { text: 'Illegal: ROL memory, then AND with A', flags: 'NZC' },
+  SRE: { text: 'Illegal: LSR memory, then EOR with A', flags: 'NZC' },
+  RRA: { text: 'Illegal: ROR memory, then ADC to A', flags: 'NVZC' },
+  SAX: { text: 'Illegal: store A AND X', flags: '' },
+  LAX: { text: 'Illegal: load A and X', flags: 'NZ' },
+  DCP: { text: 'Illegal: DEC memory, then CMP with A', flags: 'NZC' },
+  ISC: { text: 'Illegal: INC memory, then SBC from A', flags: 'NVZC' },
+  ANC: { text: 'Illegal: AND immediate, bit 7 → C', flags: 'NZC' },
+  ALR: { text: 'Illegal: AND immediate, then LSR A', flags: 'NZC' },
+  ARR: { text: 'Illegal: AND immediate, then ROR A (odd V/C)', flags: 'NVZC' },
+  AXS: { text: 'Illegal: X = (A AND X) − immediate', flags: 'NZC' },
+  XAA: { text: 'Illegal, unstable: A = X AND immediate (magic constant)', flags: 'NZ' },
+  AHX: { text: 'Illegal, unstable: store A AND X AND (high byte + 1)', flags: '' },
+  TAS: { text: 'Illegal, unstable: SP = A AND X, store SP AND (high byte + 1)', flags: '' },
+  SHY: { text: 'Illegal, unstable: store Y AND (high byte + 1)', flags: '' },
+  SHX: { text: 'Illegal, unstable: store X AND (high byte + 1)', flags: '' },
+  LAS: { text: 'Illegal: A, X, SP = memory AND SP', flags: 'NZ' },
+  JAM: { text: 'Illegal: halts the CPU (KIL)', flags: '' },
+};
+
+export const MODE_SYNTAX: Readonly<Record<AddressingMode, string>> = {
+  imp: '',
+  acc: '',
+  imm: '#$nn',
+  zp: '$nn',
+  zpx: '$nn,x',
+  zpy: '$nn,y',
+  izx: '($nn,x)',
+  izy: '($nn),y',
+  abs: '$nnnn',
+  abx: '$nnnn,x',
+  aby: '$nnnn,y',
+  ind: '($nnnn)',
+  rel: 'label',
+};
+
+/** Every opcode of a mnemonic, with mode, bytes and timing (for hovers). */
+export function opcodesOf(mnemonic: string): { code: number; op: Opcode; timing: Timing }[] {
+  const m = mnemonic.toUpperCase();
+  return OPCODES.map((op, code) => ({ code, op, timing: timing(code) })).filter((o) => o.op.mnemonic === m);
+}
