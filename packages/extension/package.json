@@ -202,6 +202,12 @@
         "title": "Show Memory Map",
         "category": "RasterKick",
         "icon": "$(layout)"
+      },
+      {
+        "command": "rasterkick.installSkills",
+        "title": "Install Agent Skills / Plugin…",
+        "category": "RasterKick",
+        "icon": "$(book)"
       }
     ],
     "configuration": {

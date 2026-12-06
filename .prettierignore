@@ -4,3 +4,6 @@ node_modules/
 research/samples/
 packages/*/test/fixtures/
 package-lock.json
+# Generated / snapshot (scripts/sync-agent-plugin.mjs)
+packages/agent-plugin/mcp/
+packages/agent-plugin/skills/c64-*/

@@ -70,6 +70,11 @@ function copyAssets() {
   cpSync('src/webview/setup.css', 'dist/webview/setup.css');
   cpSync('src/webview/c64view.css', 'dist/webview/c64view.css');
   cpSync('src/webview/memorymap.css', 'dist/webview/memorymap.css');
+  // The agent skills (spec §7), for "Install Agent Skills".
+  cpSync('../agent-plugin/skills', 'dist/skills', {
+    recursive: true,
+    filter: (src) => !/(\.DS_Store|__pycache__)/.test(src),
+  });
   const codicons = dirname(require.resolve('@vscode/codicons/dist/codicon.css'));
   for (const f of ['codicon.css', 'codicon.ttf']) cpSync(join(codicons, f), join('dist/webview', f));
 }

@@ -49,6 +49,7 @@ suite('RasterKick smoke', () => {
       'rasterkick.sendToUltimate',
       'rasterkick.addPostBuildStep',
       'rasterkick.showMemoryMap',
+      'rasterkick.installSkills',
       'rasterkick.addRasterBreakpoint',
     ]) {
       assert.ok(commands.includes(id), `missing command ${id}`);

@@ -1,0 +1,16 @@
+{
+  "name": "rasterkick",
+  "version": "0.0.1",
+  "description": "Commodore 64 development with Kick Assembler: build, debug in VICE or RetroDebugger (the VS Code session you are watching, or headless), screenshots, cycle timing, symbols, memory map, hardware reference; plus the c64-agent-kit skills.",
+  "author": {
+    "name": "RetroDubTRVA"
+  },
+  "homepage": "https://github.com/todddube/RasterKick",
+  "repository": "https://github.com/todddube/RasterKick",
+  "license": "MIT",
+  "keywords": ["c64", "commodore", "6502", "kickassembler", "vice", "retrodebugger", "retro"],
+  "icon": ".claude-plugin/icon.png",
+  "network": {
+    "hosts": []
+  }
+}

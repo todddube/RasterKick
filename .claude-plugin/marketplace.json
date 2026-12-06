@@ -1,0 +1,13 @@
+{
+  "name": "rasterkick",
+  "owner": { "name": "RetroDubTRVA" },
+  "description": "RasterKick: Commodore 64 development with Kick Assembler, VICE, RetroDebugger and your AI agent.",
+  "plugins": [
+    {
+      "name": "rasterkick",
+      "source": "./packages/agent-plugin",
+      "description": "C64 build/debug/timing tools (MCP) and C64 skills for Claude Code.",
+      "version": "0.0.1"
+    }
+  ]
+}

@@ -15,3 +15,4 @@ packages/extension/test/fixtures/**/bin/
 
 # Build output of the examples
 examples/**/bin/
+__pycache__/

@@ -12,7 +12,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm run build -w packages/extension",
+    "build": "npm run build -w packages/extension && node scripts/sync-agent-plugin.mjs",
     "typecheck": "tsc -p packages/core && tsc -p packages/language-server && tsc -p packages/extension && tsc -p packages/extension/src/webview",
     "lint": "eslint .",
     "format": "prettier --write .",

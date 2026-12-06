@@ -71,6 +71,25 @@ With no VS Code window open, the server does the work itself, finding tools the 
 
 **RasterKick: Show Agent Tool Log** lists every tool call an agent made, with its time.
 
+## Skills and the Claude Code plugin
+
+The tools are more useful when the agent knows the C64 and how to use them. **RasterKick: Install Agent Skills / Plugin…** installs RasterKick's skills: `rasterkick-workflows` (fix a build, run and check the result, why did it crash, timing) and the [c64-agent-kit](https://github.com/todddube/c64-agent-kit) skills (Kick Assembler syntax, C64 hardware, a demo framework, code review, VICE debugging, disassembly).
+
+| Choice             | What it does                                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code plugin | `claude plugin install rasterkick` from this repository's marketplace: skills + the `rk_*` tools for every project, also without VS Code |
+| `.github/skills`   | Copies the skills into this project for GitHub Copilot                                                                                   |
+| `.agents/skills`   | … for OpenCode, Codex CLI, Gemini CLI, Grok Build                                                                                        |
+| `.claude/skills`   | … for Claude Code without the plugin                                                                                                     |
+
+Or in Claude Code directly:
+
+```
+/plugin install rasterkick --marketplace todddube/RasterKick
+```
+
+Without VS Code open, the plugin's tools still build, look up symbols and the memory map, and answer hardware questions; the debugger tools need the extension.
+
 ## ✨ Why did it crash?
 
 When the debugger stops on a **CPU JAM** (the 6510 ran into a KIL opcode, usually after jumping into data), RasterKick offers **✨ Why did it crash?**. Your agent gets the stop, registers, call stack and the disassembly around PC, and is asked to find the cause with the debugger tools before changing any code.

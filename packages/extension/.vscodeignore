@@ -3,6 +3,7 @@
 !dist/webview/**
 !dist/mcp.mjs
 !dist/server.js
+!dist/skills/**
 !language-configuration.json
 !syntaxes/**
 !schemas/**

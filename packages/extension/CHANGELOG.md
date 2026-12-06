@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Agent plugin and skills (M3)
+
+- **Claude Code plugin** in this repository (`/plugin install rasterkick --marketplace todddube/RasterKick`): the `rk_*` MCP tools and the skills, validated with `claude plugin validate`.
+- Skills: `rasterkick-workflows` (how to use the tools) and the c64-agent-kit skills, bundled.
+- **RasterKick: Install Agent Skills / Plugin…**: the Claude Code plugin, or the skills copied into `.github/skills`, `.agents/skills` or `.claude/skills` for the other agents.
+
 ### Agent tools: run until, measure, type (M3)
 
 - `rk_run_until`: run until a label/address, a raster line, text on the screen or N frames, then stop: the agent can run the program and check the result itself.

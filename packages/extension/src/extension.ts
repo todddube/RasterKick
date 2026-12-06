@@ -7,6 +7,7 @@ import { AgentLog } from './ai/agentLog';
 import { configureAgents, stableMcpScript } from './ai/agents';
 import { BridgeServer } from './ai/bridgeServer';
 import { DebugTools, DebugWatcher } from './ai/debugTools';
+import { installSkills } from './ai/skills';
 import { explainDebugState, offerCrashHelp } from './ai/explainDebug';
 import { FixWithAgentProvider, fixWithAgent } from './ai/fixWithAgent';
 import { BuildService } from './build';
@@ -148,6 +149,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
     ),
     command('rasterkick.configureAgents', () => configureAgents(context.extensionUri, agentLog)),
     command('rasterkick.showAgentLog', () => agentLog.show()),
+    command('rasterkick.installSkills', () => installSkills(context.extensionUri, agentLog)),
   );
   const aiOn = (): boolean =>
     settings().get<boolean>('ai.enabled', true) && settings().get<boolean>('ai.mcp.enabled', true);

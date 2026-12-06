@@ -4,9 +4,11 @@
 
 **Kick Assembler + VICE + RetroDebugger + your AI agent, in VS Code.** A C64 development extension with a real language server, one debugger that works against VICE _or_ RetroDebugger, NTSC-first timing tools, deploy to the Ultimate, and an agent-agnostic AI layer (Claude Code, OpenCode, Codex, Copilot, …) that can build, run, debug and _see_ the C64 screen. All configured from a visual Setup panel.
 
-> Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2 done:** the VICE debugger (F5), the language server, and AI tools for symbols, memory map, hardware and the live debugger. Next: M3 (RetroDebugger live, C64 views, Ultimate deploy). By RetroDubTRVA.
+> Status: **M1–M3 done.** M3 added: debugging in VICE or RetroDebugger (raster breakpoints, C64 screen and VIC-II view), Send to Ultimate, post-build steps, the memory map, agent tools to run, check and measure, and a Claude Code plugin. Next: M4 (timing tools, polish, 1.0). By RetroDubTRVA.
 >
 > **Try it:** [`examples/`](examples/) has a raster-bar demo and a crash demo with a guided tour of every feature.
+>
+> **Claude Code:** `/plugin install rasterkick --marketplace todddube/RasterKick` (C64 tools + skills; [agent plugin](packages/agent-plugin/)).
 >
 > **Using it?** Start with the [user guide](packages/extension/docs/getting-started.md): [settings](packages/extension/docs/settings.md), [editing](packages/extension/docs/editing.md), [running](packages/extension/docs/running.md), [debugging](packages/extension/docs/debugging.md), [AI agents](packages/extension/docs/ai-agents.md), [troubleshooting](packages/extension/docs/troubleshooting.md).
 
@@ -43,13 +45,14 @@ Nobody integrates RetroDebugger beyond "launch it", and nobody does NTSC/PAL tim
 
 ## Development
 
-Status: **M1 done** (build, run, Doctor, Setup panel, MCP tools for agents). **M2 done** (VICE debugger, language server, AI debugger tools; [status](spec/03-roadmap.md)). Next: M3.
+Status: **M1–M3 done** ([status](spec/03-roadmap.md)). Next: M4.
 
 ```
 packages/
 ├─ core/        # @rasterkick/core: no vscode dependency (toolchain, KickAss build + .dbg/asminfo,
 │               #   launchers, VICE binary monitor client, 6502 disassembler, Kick Assembler
 │               #   parser + symbol index, C64 register/opcode data, agent bridge protocol)
+├─ agent-plugin/     # Claude Code plugin: skills + the MCP server bundle (generated parts: scripts/sync-agent-plugin.mjs)
 ├─ language-server/  # LSP over core: definition, references, rename, hover, completion (dist/server.js)
 └─ extension/   # the VS Code extension: commands, Setup webview, debug adapter (src/debug),
                 #   MCP server (dist/mcp.mjs), user docs (docs/, shipped in the VSIX)

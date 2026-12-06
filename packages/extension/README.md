@@ -22,6 +22,7 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 - **Setup panel** (_RasterKick: Open Setup_): every path and option on one page, with auto-detect, live version checks and per-OS paths for synced settings. Import your settings from `kickass-c64`, `kickassembler`, `kickass-studio`, `x16-kickAss` or `vs64`.
 - **Doctor:** finds every tool, shows versions, and fixes what is missing, including macOS Gatekeeper blocks.
 - **Retro look:** two colour themes, **RasterKick C64** (the boot screen: light-blue border, deep-blue editor) and **RasterKick Raster Night**, in the C64 palette tuned for readability; a raster-bar banner in the Setup panel.
+- **Claude Code plugin** and C64 skills for any agent: `/plugin install rasterkick --marketplace todddube/RasterKick`.
 - **AI agents:** MCP tools for GitHub Copilot (automatic), Claude Code, OpenCode, Codex CLI, Gemini CLI and any MCP agent: build and read problems, look up symbols, the memory map and C64 registers, and drive the debugger session you are watching (asking you before any change). Every error offers **✨ Fix with \<agent\>**; a crash in the debugger offers **✨ Why did it crash?**.
 - **`rasterkick.json`** per project: main file, output folder, video standard, defines, library folders, run target.
 
