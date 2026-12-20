@@ -10,6 +10,7 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 
 ## Features
 
+- **Sidebar:** a RasterKick icon in the Activity Bar with every action in one place (build, run, debug, project, tools, setup) and a live **Activity** feed of builds, runs, debug sessions and agent calls, each clickable, with a Stop button while something runs.
 - **Build** (⇧⌘B / Ctrl+Shift+B): Kick Assembler runs in the background. Errors and warnings go to the Problems panel at the exact spot, also inside `#import`ed files. The memory map goes to the output. `bin/` is never emptied.
 - **Run** (Ctrl+F5) in **VICE**, **RetroDebugger** or your own command, switched from the status bar (`▶ VICE · NTSC`).
   - VICE starts with your labels in the monitor, and running again replaces its window instead of opening another.
@@ -25,6 +26,17 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 - **Claude Code plugin** and C64 skills for any agent: `/plugin install rasterkick --marketplace todddube/RasterKick`.
 - **AI agents:** MCP tools for GitHub Copilot (automatic), Claude Code, OpenCode, Codex CLI, Gemini CLI and any MCP agent: build and read problems, look up symbols, the memory map and C64 registers, and drive the debugger session you are watching (asking you before any change). Every error offers **✨ Fix with \<agent\>**; a crash in the debugger offers **✨ Why did it crash?**.
 - **`rasterkick.json`** per project: main file, output folder, video standard, defines, library folders, run target.
+
+## Install
+
+RasterKick is a preview and is not on the Marketplace yet. Install the `.vsix` from a [GitHub release](https://github.com/todddube/RasterKick/releases) (or build it yourself with `npm run package`):
+
+- **VS Code:** Extensions view → **⋯** → **Install from VSIX…** → pick `rasterkick.vsix`.
+- **Terminal:** `code --install-extension rasterkick.vsix`
+
+Then reload the window. VS Code 1.105 or later is required. To update, install the newer `.vsix` over the old one.
+
+Click the **RasterKick** icon in the Activity Bar for the sidebar (see [Getting started](https://github.com/todddube/RasterKick/blob/main/packages/extension/docs/getting-started.md#the-sidebar)).
 
 ## Quick start
 

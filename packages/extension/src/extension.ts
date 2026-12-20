@@ -1,4 +1,7 @@
 import * as vscode from 'vscode';
+import { ActionsViewProvider } from './views/actionsView';
+import { ActivityLog } from './views/activityLog';
+import { ActivityViewProvider, collectActivity } from './views/activityView';
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -42,6 +45,7 @@ import { Toolchain } from './toolchain';
 export interface RasterKickApi {
   readonly version: string;
   readonly builds: BuildService;
+  readonly activity: ActivityLog;
 }
 
 export function activate(context: vscode.ExtensionContext): RasterKickApi {
@@ -65,6 +69,9 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
       }
     });
 
+  const actionsView = new ActionsViewProvider(builds);
+  const activity = new ActivityLog();
+  const activityView = new ActivityViewProvider(activity, runs);
   context.subscriptions.push(
     output,
     toolchain,
@@ -86,6 +93,25 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
       if (outcome && !outcome.result.ok) output.show(true);
     }),
     command('rasterkick.buildAndRun', () => runs.buildAndRun()),
+    command('rasterkick.debug', async () => {
+      const started = await vscode.debug.startDebugging(vscode.workspace.workspaceFolders?.[0], {
+        type: DEBUG_TYPE,
+        request: 'launch',
+        name: 'Debug in VICE',
+      });
+      if (!started)
+        void vscode.window.showWarningMessage(
+          'RasterKick: the debug session did not start. See the RasterKick output.',
+        );
+    }),
+    actionsView,
+    activityView,
+    vscode.window.createTreeView(ActionsViewProvider.id, {
+      treeDataProvider: actionsView,
+      showCollapseAll: false,
+    }),
+    vscode.window.createTreeView(ActivityViewProvider.id, { treeDataProvider: activityView }),
+    command('rasterkick.clearActivity', () => activity.clear()),
     command('rasterkick.run', () => runs.runLast()),
     command('rasterkick.runInVice', () => runs.buildAndRun('vice')),
     command('rasterkick.sendToUltimate', () => runs.buildAndRun('ultimate')),
@@ -117,6 +143,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
 
   // ── AI (spec/04-ai-agents.md): bridge for external agents, MCP provider for VS Code agents ──
   const agentLog = new AgentLog();
+  context.subscriptions.push(...collectActivity(activity, builds, runs, agentLog));
   const debugWatcher = new DebugWatcher();
   const debugTools = new DebugTools(debugWatcher, agentLog);
   context.subscriptions.push(
@@ -190,7 +217,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
   void startLanguageClient(context, toolchain).catch((e: unknown) =>
     output.appendLine(`RasterKick language server failed to start: ${String(e)}`),
   );
-  return { version, builds };
+  return { version, builds, activity };
 }
 
 export function deactivate(): void {

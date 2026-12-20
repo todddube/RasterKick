@@ -2,6 +2,12 @@
 
 ## 0.0.1 (unreleased)
 
+### Sidebar and activity feed
+
+- A **RasterKick** icon in the Activity Bar with two views. **Actions**: build, run, debug, project (main file, target, NTSC/PAL), tools, AI agent, setup and help. **Activity**: a live, newest-first feed of builds, emulator runs, debug sessions and agent tool calls, each row clickable, with a Stop row while something runs.
+- New command **RasterKick: Build and Debug**.
+- Tests: `npm run test:live` and `npm run test:e2e` cover build, run, F5 debug and the sidebar against real VICE and VS Code.
+
 ### Agent plugin and skills (M3)
 
 - **Claude Code plugin** in this repository (`/plugin install rasterkick --marketplace todddube/RasterKick`): the `rk_*` MCP tools and the skills, validated with `claude plugin validate`.

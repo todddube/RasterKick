@@ -80,6 +80,21 @@ suite('RasterKick smoke', () => {
     assert.ok(found(), 'no preview tab for settings.md');
   });
 
+  test('contributes the RasterKick sidebar: Activity Bar icon, Actions and Activity views', () => {
+    const c = vscode.extensions.getExtension(EXTENSION_ID).packageJSON.contributes;
+    assert.ok(c.viewsContainers.activitybar.some((v) => v.id === 'rasterkick'));
+    const ids = c.views.rasterkick.map((v) => v.id);
+    assert.deepStrictEqual(ids, ['rasterkick.actions', 'rasterkick.activity']);
+    for (const v of c.views.rasterkick) {
+      assert.ok(fs.existsSync(path.join(vscode.extensions.getExtension(EXTENSION_ID).extensionPath, v.icon)));
+    }
+    // every command the sidebar buttons and rows call must exist
+    return vscode.commands.getCommands(true).then((all) => {
+      for (const id of ['rasterkick.debug', 'rasterkick.clearActivity', 'rasterkick.stopEmulator'])
+        assert.ok(all.includes(id), `missing ${id}`);
+    });
+  });
+
   test('provides the "RasterKick: build" task', async () => {
     const tasks = await vscode.tasks.fetchTasks({ type: 'rasterkick' });
     assert.ok(tasks.some((t) => t.name === 'build' && t.source === 'RasterKick'));
@@ -103,12 +118,19 @@ suite('RasterKick smoke', () => {
     for (const f of ['hello.prg', 'hello.dbg', 'hello.vs']) {
       assert.ok(fs.existsSync(path.join(FIXTURES, 'bin', f)), `bin/${f} was not produced`);
     }
+    const api = vscode.extensions.getExtension(EXTENSION_ID).exports;
+    assert.ok(
+      api.activity.list().some((e) => e.kind === 'build' && e.ok && e.text === 'Built hello.prg'),
+      JSON.stringify(api.activity.list()),
+    );
   });
 
   (hasKickAss ? test : test.skip)('puts build errors in the Problems panel with exact ranges', async () => {
     const doc = await open('broken/broken.asm');
     await vscode.commands.executeCommand('rasterkick.build');
     const diags = vscode.languages.getDiagnostics(doc.uri);
+    const latest = vscode.extensions.getExtension(EXTENSION_ID).exports.activity.list()[0];
+    assert.ok(latest.kind === 'build' && !latest.ok && /failed/.test(latest.text), JSON.stringify(latest));
     assert.strictEqual(diags.length, 1, JSON.stringify(diags));
     assert.match(diags[0].message, /Unknown symbol 'nowhere'/);
     assert.strictEqual(diags[0].range.start.line, 4); // 0-based: line 5
@@ -348,7 +370,13 @@ suite('RasterKick run (opt-in, launches emulators)', function () {
       await open('hello.asm');
       await vscode.commands.executeCommand('rasterkick.runInVice');
       assert.ok(await waitFor(() => pids(VICE_PATTERN).length > 0), 'VICE did not start with hello.prg');
+      const activity = vscode.extensions.getExtension(EXTENSION_ID).exports.activity;
+      assert.ok(
+        await waitFor(() => activity.list().some((e) => e.text === 'Running on VICE'), 5000),
+        JSON.stringify(activity.list()),
+      );
       await vscode.commands.executeCommand('rasterkick.stopEmulator');
+      assert.ok(activity.list().some((e) => /^Stopped 1 emulator/.test(e.text)));
       const gone = await waitFor(() => pids(VICE_PATTERN).length === 0);
       if (!gone) {
         const left = pids(VICE_PATTERN);
@@ -406,6 +434,11 @@ suite('RasterKick run (opt-in, launches emulators)', function () {
         );
         assert.strictEqual(await topLine(), 9); // jmp loop, after the .break directive
         assert.ok(pids('x64sc .*-binarymonitor').length > 0, 'no VICE with the binary monitor');
+        const log = vscode.extensions.getExtension(EXTENSION_ID).exports.activity;
+        assert.ok(
+          log.list().some((e) => e.text === 'Debug session started'),
+          JSON.stringify(log.list()),
+        );
       } finally {
         tracker.dispose();
         vscode.debug.removeBreakpoints([bp]);
@@ -510,4 +543,24 @@ suite('RasterKick run (opt-in, launches emulators)', function () {
     for (const p of mine) process.kill(Number(p));
     assert.ok(started, 'RetroDebugger did not start');
   });
+
+  (enabled ? test : test.skip)(
+    'the sidebar "Build and Debug" button (rasterkick.debug) starts a session, then it ends and is logged',
+    async () => {
+      await open('hello.asm');
+      const log = vscode.extensions.getExtension(EXTENSION_ID).exports.activity;
+      await vscode.commands.executeCommand('rasterkick.debug');
+      try {
+        assert.ok(
+          await waitFor(() => vscode.debug.activeDebugSession?.type === 'rasterkick', 30000),
+          'no rasterkick debug session after rasterkick.debug',
+        );
+      } finally {
+        await vscode.debug.stopDebugging();
+      }
+      assert.ok(await waitFor(() => !vscode.debug.activeDebugSession, 10000));
+      assert.ok(await waitFor(() => log.list().some((e) => e.text === 'Debug session ended'), 5000));
+      assert.ok(await waitFor(() => pids('x64sc .*-binarymonitor').length === 0), 'VICE still running');
+    },
+  );
 });

@@ -64,10 +64,12 @@ Further packages (mcp-server, agent-plugin; the debug adapter moves to its own p
 npm install
 npm run check            # format check, lint, typecheck, unit tests, build
 npm run test:extension   # downloads VS Code and runs the smoke tests
-RK_RUN_EMULATORS=1 npm run test:extension   # also launches VICE / RetroDebugger, incl. a real F5 session
-RK_RUN_EMULATORS=1 npm test                  # live VICE debugger tests (binary monitor + DAP)
+npm run test:e2e         # same, plus real VICE / RetroDebugger: build, run, F5 debug, the sidebar
+npm run test:live        # unit tests plus live VICE / RetroDebugger debugger tests (run one file at a time)
 npm run package          # dist/rasterkick.vsix
 ```
+
+To install the build you just made: `code --install-extension dist/rasterkick.vsix --force`, then reload the window. Releases and versioning: [RELEASING.md](RELEASING.md).
 
 To debug the extension, open the repo in VS Code and run **Run RasterKick (Extension Development Host)** (F5).
 

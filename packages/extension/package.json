@@ -75,6 +75,12 @@
         "icon": "$(play)"
       },
       {
+        "command": "rasterkick.debug",
+        "title": "Build and Debug",
+        "category": "RasterKick",
+        "icon": "$(debug-alt)"
+      },
+      {
         "command": "rasterkick.run",
         "title": "Run Last Build",
         "category": "RasterKick"
@@ -208,6 +214,12 @@
         "title": "Install Agent Skills / Plugin…",
         "category": "RasterKick",
         "icon": "$(book)"
+      },
+      {
+        "command": "rasterkick.clearActivity",
+        "title": "Clear Activity",
+        "category": "RasterKick",
+        "icon": "$(clear-all)"
       }
     ],
     "configuration": {
@@ -800,6 +812,33 @@
           "when": "debugType == rasterkick && debugState == stopped && config.rasterkick.ai.enabled",
           "group": "navigation@100"
         }
+      ],
+      "view/title": [
+        {
+          "command": "rasterkick.build",
+          "when": "view == rasterkick.actions",
+          "group": "navigation@1"
+        },
+        {
+          "command": "rasterkick.buildAndRun",
+          "when": "view == rasterkick.actions",
+          "group": "navigation@2"
+        },
+        {
+          "command": "rasterkick.debug",
+          "when": "view == rasterkick.actions",
+          "group": "navigation@3"
+        },
+        {
+          "command": "rasterkick.openSetup",
+          "when": "view == rasterkick.actions",
+          "group": "navigation@4"
+        },
+        {
+          "command": "rasterkick.clearActivity",
+          "when": "view == rasterkick.activity",
+          "group": "navigation@1"
+        }
       ]
     },
     "grammars": [
@@ -1063,6 +1102,20 @@
       }
     ],
     "views": {
+      "rasterkick": [
+        {
+          "id": "rasterkick.actions",
+          "name": "Actions",
+          "icon": "images/activitybar.svg",
+          "contextualTitle": "RasterKick"
+        },
+        {
+          "id": "rasterkick.activity",
+          "name": "Activity",
+          "icon": "images/activitybar.svg",
+          "contextualTitle": "RasterKick"
+        }
+      ],
       "debug": [
         {
           "type": "webview",
@@ -1072,7 +1125,22 @@
           "icon": "$(device-desktop)"
         }
       ]
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "rasterkick",
+          "title": "RasterKick",
+          "icon": "images/activitybar.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "rasterkick.activity",
+        "contents": "Nothing has happened yet.\n[Build](command:rasterkick.build)\n[Build and Run](command:rasterkick.buildAndRun)\n[Build and Debug](command:rasterkick.debug)"
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.mjs",

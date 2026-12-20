@@ -2,6 +2,10 @@
 
 RasterKick builds Commodore 64 programs with Kick Assembler and runs them in VICE or RetroDebugger, from VS Code. This page takes you from install to a running program.
 
+## 0. Install the extension
+
+Preview builds are installed from a `.vsix` file (releases are on [GitHub](https://github.com/todddube/RasterKick/releases)): **Extensions → ⋯ → Install from VSIX…**, or `code --install-extension rasterkick.vsix`, then reload the window. VS Code 1.105 or later.
+
 ## 1. Install the tools
 
 | Tool                           | Needed for         | Where to get it                             |
@@ -53,3 +57,10 @@ RasterKick gives agents tools to build your project and read its problems. GitHu
 ## Other extensions that claim `.asm`
 
 If `captainjinx.kickass-c64`, `code-ca65` or another assembler extension is installed, it may take over `.asm` files. Disable it for the workspace, or use **Change Language Mode → Kick Assembler (RasterKick)**. See [Troubleshooting](troubleshooting.md).
+
+## The sidebar
+
+Click the **RasterKick** icon in the Activity Bar.
+
+- **Actions**: Build, Build and Run, Build and Debug (F5), Run Last Build and Stop Emulator; your project (main file, run target, NTSC/PAL: click a row to change it); tools (Memory Map, raster breakpoint, post-build step, Send to Ultimate); the AI agent; Setup and help. The buttons in the panel's title bar are Build, Run, Debug and Setup.
+- **Activity**: what RasterKick is doing, newest first: builds (time taken, or how many problems), emulator starts and stops, debug sessions and every call an AI agent makes. Click a row to act on it: a failed build opens Problems, an agent call opens its log. While an emulator or debug session runs, a green row at the top has a **Stop** button. **Clear** empties the list.

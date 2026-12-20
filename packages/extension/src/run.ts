@@ -27,8 +27,22 @@ import type { UltimateService } from './ultimate';
  * Runs builds in an emulator (D1). Keeps a handle to each VICE it starts (per project) so it
  * can replace exactly that one; it never touches emulators it did not start.
  */
+const RUN_TARGET_NAME = {
+  vice: 'VICE',
+  retrodebugger: 'RetroDebugger',
+  ultimate: 'Ultimate',
+  custom: 'custom target',
+};
+
 export class RunService implements vscode.Disposable {
   private readonly viceByProject = new Map<string, LaunchedProcess>();
+  private readonly onDidRunEmitter = new vscode.EventEmitter<{
+    target: string;
+    prg?: string;
+    stopped?: number;
+  }>();
+  /** Fires when a run starts (target, prg) or emulators are stopped (stopped = how many). */
+  readonly onDidRun = this.onDidRunEmitter.event;
 
   constructor(
     private readonly toolchain: Toolchain,
@@ -70,6 +84,7 @@ export class RunService implements vscode.Disposable {
       else if (chosen === 'retrodebugger') await this.runRetroDebugger(outcome);
       else if (chosen === 'ultimate') await this.ultimate.send(outcome);
       else await this.runCustom(outcome);
+      this.onDidRunEmitter.fire({ target: RUN_TARGET_NAME[chosen], prg: outcome.result.prg });
     } catch (e) {
       if (e instanceof MissingToolError) await reportMissingTool(e);
       else
@@ -86,7 +101,13 @@ export class RunService implements vscode.Disposable {
     const n = this.viceByProject.size;
     for (const p of this.viceByProject.values()) p.kill();
     this.viceByProject.clear();
+    if (n > 0) this.onDidRunEmitter.fire({ target: 'VICE', stopped: n });
     return n;
+  }
+
+  /** True while an emulator RasterKick started is still alive. */
+  isRunning(): boolean {
+    return [...this.viceByProject.values()].some((p) => p.isRunning());
   }
 
   private async runVice({ project, result }: BuildOutcome): Promise<void> {

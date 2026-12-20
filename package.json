@@ -18,6 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:live": "RK_RUN_EMULATORS=1 vitest run --no-file-parallelism",
+    "test:e2e": "RK_RUN_EMULATORS=1 npm run test:extension",
     "test:extension": "npm run test:extension -w packages/extension",
     "package": "npm run package -w packages/extension",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test"
