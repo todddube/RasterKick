@@ -71,6 +71,8 @@ npm run package          # dist/rasterkick.vsix
 
 To install the build you just made: `code --install-extension dist/rasterkick.vsix --force`, then reload the window. Releases and versioning: [RELEASING.md](RELEASING.md).
 
+Screenshots for the docs come from a real session: launch an Extension Development Host with `RASTERKICK_DEMO=run` (or `collapsed`) set; it opens the sidebar, builds and runs the open file, and nothing else. It does nothing when the variable is unset.
+
 To debug the extension, open the repo in VS Code and run **Run RasterKick (Extension Development Host)** (F5).
 
 Requires Node 20+. CI runs on macOS, Windows and Linux.

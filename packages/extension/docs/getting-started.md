@@ -62,5 +62,7 @@ If `captainjinx.kickass-c64`, `code-ca65` or another assembler extension is inst
 
 Click the **RasterKick** icon in the Activity Bar.
 
+![The RasterKick sidebar](../images/sidebar-expanded.png)
+
 - **Actions**: Build, Build and Run, Build and Debug (F5), Run Last Build and Stop Emulator; your project (main file, run target, NTSC/PAL: click a row to change it); tools (Memory Map, raster breakpoint, post-build step, Send to Ultimate); the AI agent; Setup and help. The buttons in the panel's title bar are Build, Run, Debug and Setup.
 - **Activity**: what RasterKick is doing, newest first: builds (time taken, or how many problems), emulator starts and stops, debug sessions and every call an AI agent makes. Click a row to act on it: a failed build opens Problems, an agent call opens its log. While an emulator or debug session runs, a green row at the top has a **Stop** button. **Clear** empties the list.

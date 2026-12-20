@@ -27,6 +27,14 @@ Build Commodore 64 programs with Kick Assembler, see errors where they are, and 
 - **AI agents:** MCP tools for GitHub Copilot (automatic), Claude Code, OpenCode, Codex CLI, Gemini CLI and any MCP agent: build and read problems, look up symbols, the memory map and C64 registers, and drive the debugger session you are watching (asking you before any change). Every error offers **✨ Fix with \<agent\>**; a crash in the debugger offers **✨ Why did it crash?**.
 - **`rasterkick.json`** per project: main file, output folder, video standard, defines, library folders, run target.
 
+## The sidebar
+
+![The RasterKick sidebar: Actions and a live Activity feed](https://raw.githubusercontent.com/todddube/RasterKick/main/packages/extension/images/sidebar-expanded.png)
+
+Collapsed, it is one icon in the Activity Bar:
+
+![The RasterKick icon in the Activity Bar, sidebar closed](https://raw.githubusercontent.com/todddube/RasterKick/main/packages/extension/images/sidebar-collapsed.png)
+
 ## Install
 
 RasterKick is a preview and is not on the Marketplace yet. Install the `.vsix` from a [GitHub release](https://github.com/todddube/RasterKick/releases) (or build it yourself with `npm run package`):

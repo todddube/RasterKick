@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { runDemo } from './demo';
 import { ActionsViewProvider } from './views/actionsView';
 import { ActivityLog } from './views/activityLog';
 import { ActivityViewProvider, collectActivity } from './views/activityView';
@@ -217,6 +218,7 @@ export function activate(context: vscode.ExtensionContext): RasterKickApi {
   void startLanguageClient(context, toolchain).catch((e: unknown) =>
     output.appendLine(`RasterKick language server failed to start: ${String(e)}`),
   );
+  runDemo();
   return { version, builds, activity };
 }
 

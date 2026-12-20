@@ -144,7 +144,11 @@ export class ActionsViewProvider implements vscode.TreeDataProvider<Node>, vscod
 
   getTreeItem(node: Node): vscode.TreeItem {
     if ('section' in node) {
-      const item = new vscode.TreeItem(node.section.label, vscode.TreeItemCollapsibleState.Expanded);
+      const open = node.section.id === 'build' || node.section.id === 'project';
+      const item = new vscode.TreeItem(
+        node.section.label,
+        open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed,
+      );
       item.id = `section.${node.section.id}`;
       item.iconPath = new vscode.ThemeIcon(node.section.icon);
       item.contextValue = 'section';
